@@ -42,6 +42,19 @@ export default async function Overview({ params }: { params: Promise<{ escritori
     spent: sum((t) => t.kind === "despesa" && inMonth(t.paid_on)),
     overdue: sum((t) => t.kind === "receita" && !t.paid_on && t.due_date < today),
   };
+  const { data: sharedRaw } = await supabase.rpc("shared_with_me", { p_office: office });
+  const sharedCases = (sharedRaw ?? []) as { case_id: string; title: string; owner_office_name: string }[];
+  const { data: myShares } = await supabase.from("case_shares").select("case_id").eq("owner_office_id", office).is("revoked_at", null);
+  const partnerCaseIds = [...new Set([...sharedCases.map((c) => c.case_id), ...(myShares ?? []).map((x) => x.case_id as string)])];
+  const [partnerUpdates, partnerNotes, partnerDeadlines] = partnerCaseIds.length
+    ? await Promise.all([
+        sharedCases.length ? supabase.from("case_updates").select("id, case_id, happened_on, description").in("case_id", sharedCases.map((c) => c.case_id)).order("happened_on", { ascending: false }).limit(4) : Promise.resolve({ data: [] as { id: string; case_id: string; happened_on: string; description: string }[] }),
+        supabase.from("partner_comments").select("id, case_id, author_name, author_office_name, body, created_at").in("case_id", partnerCaseIds).neq("author_id", session.me.id).order("created_at", { ascending: false }).limit(4),
+        sharedCases.length ? supabase.from("deadlines").select("id, case_id, title, due_date").in("case_id", sharedCases.map((c) => c.case_id)).eq("status", "pendente").is("deleted_at", null).order("due_date").limit(4) : Promise.resolve({ data: [] as { id: string; case_id: string; title: string; due_date: string }[] }),
+      ])
+    : [{ data: [] }, { data: [] }, { data: [] }];
+  const caseTitle = (cid: string) => sharedCases.find((c) => c.case_id === cid)?.title ?? "Processo";
+  const partnerHref = (cid: string) => (sharedCases.some((c) => c.case_id === cid) ? `/${s}/parcerias/processo/${cid}` : `/${s}/processos/${cid}?aba=parceria`);
   const [teamMsgs, myTasks] = await Promise.all([
     supabase.from("team_messages").select("id, author_id, body, created_at, edited_at, task_id, case_id").eq("office_id", office).is("case_id", null).is("deleted_at", null).order("created_at", { ascending: false }).limit(6),
     supabase.from("tasks").select("id, title, due_date, status, assignee_id").eq("office_id", office).is("deleted_at", null).neq("status", "feita")
@@ -151,6 +164,39 @@ export default async function Overview({ params }: { params: Promise<{ escritori
             <EmptyState icon={CheckSquare} title="Nenhuma tarefa com você" description="Tarefas atribuídas a você, inclusive as criadas a partir da conversa, aparecem aqui." />
           )}
         </Panel>
+        {partnerCaseIds.length ? (
+          <Panel title="Parcerias" action={<Link href={`/${s}/parcerias`} className="text-[13px] text-accent-text hover:underline">Abrir parcerias</Link>} className="md:col-span-2">
+            <div className="grid gap-5 md:grid-cols-3">
+              <div>
+                <p className="mb-2 text-[13px] font-medium text-text-2">Recados dos parceiros</p>
+                {(partnerNotes.data ?? []).length ? (partnerNotes.data ?? []).map((n) => (
+                  <Link key={n.id} href={partnerHref(n.case_id as string)} className="mb-2 block rounded-lg px-2 py-1.5 -mx-2 hover:bg-surface-2">
+                    <span className="block text-[13px] font-medium">{n.author_name} · {n.author_office_name}</span>
+                    <span className="line-clamp-2 text-[14px]">{n.body}</span>
+                  </Link>
+                )) : <p className="text-[14px] text-text-2">Nenhum recado novo.</p>}
+              </div>
+              <div>
+                <p className="mb-2 text-[13px] font-medium text-text-2">Andamentos em processos de parceiros</p>
+                {(partnerUpdates.data ?? []).length ? (partnerUpdates.data ?? []).map((u) => (
+                  <Link key={u.id} href={partnerHref(u.case_id as string)} className="mb-2 block rounded-lg px-2 py-1.5 -mx-2 hover:bg-surface-2">
+                    <span className="block truncate text-[13px] font-medium">{caseTitle(u.case_id as string)} · {formatDate(u.happened_on as string)}</span>
+                    <span className="line-clamp-2 text-[14px]">{u.description}</span>
+                  </Link>
+                )) : <p className="text-[14px] text-text-2">Sem andamentos recentes.</p>}
+              </div>
+              <div>
+                <p className="mb-2 text-[13px] font-medium text-text-2">Prazos em processos de parceiros</p>
+                {(partnerDeadlines.data ?? []).length ? (partnerDeadlines.data ?? []).map((d) => (
+                  <Link key={d.id} href={partnerHref(d.case_id as string)} className="mb-2 flex justify-between gap-2 rounded-lg px-2 py-1.5 -mx-2 hover:bg-surface-2">
+                    <span className="min-w-0"><span className="block truncate text-[14px]">{d.title}</span><span className="block truncate text-[12px] text-text-2">{caseTitle(d.case_id as string)}</span></span>
+                    <span className={`shrink-0 text-[13px] ${(d.due_date as string) < today ? "text-critical" : "text-text-2"}`}>{formatDate(d.due_date as string)}</span>
+                  </Link>
+                )) : <p className="text-[14px] text-text-2">Nenhum prazo pendente.</p>}
+              </div>
+            </div>
+          </Panel>
+        ) : null}
         <Panel title="Próximos prazos" action={<Link href={`/${s}/prazos`} className="text-[13px] text-accent-text hover:underline">Ver todos</Link>}>
           {upcomingDeadlines.data?.length ? (
             <ul className="-mx-2 flex flex-col">

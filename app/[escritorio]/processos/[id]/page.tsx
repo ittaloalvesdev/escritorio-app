@@ -15,6 +15,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { DeleteButton } from "@/components/ui/delete-button";
 import { CaseUpdates } from "@/components/cases/case-updates";
 import { ChatView } from "@/components/chat/chat-view";
+import { PartnerThread, ShareCaseButton } from "@/components/partners/partner-client";
+import type { PartnerComment } from "@/modules/partners/actions";
 import type { Msg } from "@/modules/chat/actions";
 import { CaseParties } from "@/components/cases/case-parties";
 import { DocumentsPanel } from "@/components/documents/documents-panel";
@@ -40,7 +42,7 @@ export default async function CasePage({ params, searchParams }: { params: P; se
   const { data: k } = await supabase.from("cases").select("*").eq("id", id).eq("office_id", ctx.office.id).is("deleted_at", null).maybeSingle<CaseRow>();
   if (!k) notFound();
 
-  const [{ data: client }, { data: updates }, { data: parties }, { data: docs }, opts, { data: comments }, session] = await Promise.all([
+  const [{ data: client }, { data: updates }, { data: parties }, { data: docs }, opts, { data: comments }, session, { data: partnerRows }, { data: shareRows }, { data: partnerComments }] = await Promise.all([
     supabase.from("clients").select("id, name").eq("id", k.client_id).maybeSingle(),
     supabase.from("case_updates").select("id, happened_on, description, source, created_at, author:profiles!case_updates_created_by_fkey(full_name)").eq("case_id", id).order("happened_on", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("case_parties").select("id, name, role, document, lawyer").eq("case_id", id).order("created_at"),
@@ -48,9 +50,15 @@ export default async function CasePage({ params, searchParams }: { params: P; se
     caseFormOptions(ctx.office.id, []),
     supabase.from("team_messages").select("id, author_id, body, created_at, edited_at, task_id, case_id").eq("case_id", id).is("deleted_at", null).order("created_at").limit(300),
     getMe(),
+    supabase.rpc("my_partnerships", { p_office: ctx.office.id }),
+    supabase.from("case_shares").select("id, partnership_id, fee_split_percent, share_documents").eq("case_id", id).eq("owner_office_id", ctx.office.id).is("revoked_at", null).limit(1),
+    supabase.from("partner_comments").select("id, author_id, author_name, author_office_name, body, created_at").eq("case_id", id).order("created_at"),
   ]);
 
   const base = `/${ctx.office.slug}/processos/${id}`;
+  const activePartners = ((partnerRows ?? []) as { id: string; status: string; other_office_name: string | null }[]).filter((x) => x.status === "ativa").map((x) => ({ id: x.id, name: x.other_office_name ?? "Parceiro" }));
+  const myShare = (shareRows ?? [])[0] as { id: string; partnership_id: string; fee_split_percent: number | null; share_documents: boolean } | undefined;
+  const canShare = ["titular", "administrador", "advogado"].includes(ctx.office.role) && (activePartners.length > 0 || !!myShare);
   const writable = canWrite(ctx.office.role);
   const responsible = opts.members.find((m) => m.value === k.responsible_id)?.label;
 
@@ -85,6 +93,7 @@ export default async function CasePage({ params, searchParams }: { params: P; se
                 redirectTo={`/${ctx.office.slug}/processos`}
               />
             ) : null}
+            {canShare ? <ShareCaseButton caseId={k.id} partners={activePartners} current={myShare ? { partnershipId: myShare.partnership_id as string, fee: myShare.fee_split_percent == null ? null : Number(myShare.fee_split_percent), docs: !!myShare.share_documents } : null} /> : null}
             {writable ? <Link href={`${base}/editar`} className={buttonVariants({ variant: "secondary" })}><Pencil />Editar</Link> : null}
           </>
         }
@@ -98,6 +107,7 @@ export default async function CasePage({ params, searchParams }: { params: P; se
               { key: "andamentos", label: "Andamentos", href: base, count: updates?.length },
               { key: "documentos", label: "Documentos", href: `${base}?aba=documentos`, count: docs?.length },
               { key: "comentarios", label: "Comentários", href: `${base}?aba=comentarios`, count: comments?.length },
+              ...(myShare ? [{ key: "parceria", label: "Parceria", href: `${base}?aba=parceria`, count: partnerComments?.length }] : []),
             ]}
           />
           {tab === "andamentos" ? (
@@ -116,6 +126,11 @@ export default async function CasePage({ params, searchParams }: { params: P; se
                 author: (u.author as unknown as { full_name: string | null } | null)?.full_name ?? null,
               }))}
             />
+          ) : tab === "parceria" && myShare && session ? (
+            <div className="rounded-[var(--radius-card)] border border-line bg-surface p-4 sm:p-5">
+              <p className="mb-4 text-[13px] text-text-2">Conversa com {activePartners.find((x) => x.id === myShare.partnership_id)?.name ?? "o parceiro"}. Os dois escritórios veem estas mensagens.{myShare.fee_split_percent != null ? ` Parte do parceiro nos honorários: ${String(myShare.fee_split_percent).replace(".", ",")}%.` : ""}</p>
+              <PartnerThread caseId={k.id} officeId={ctx.office.id} meId={session.me.id} initial={(partnerComments ?? []) as PartnerComment[]} />
+            </div>
           ) : tab === "comentarios" && session ? (
             <div className="rounded-[var(--radius-card)] border border-line bg-surface p-4 sm:p-5">
               <ChatView officeId={ctx.office.id} officeSlug={ctx.office.slug} caseId={k.id} meId={session.me.id} initial={(comments ?? []) as Msg[]} />

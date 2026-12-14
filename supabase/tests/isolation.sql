@@ -261,6 +261,49 @@ select pg_temp.expect_count('select * from public.chat_reads', 0, 'leituras são
 select pg_temp.expect_error($$insert into public.team_messages (office_id, body) values ('$$ || :'office_a' || $$', 'intruso')$$, 'escrever na conversa de outro escritório');
 reset role;
 
+-- 8h) Parcerias: A convida B, compartilha um processo; B só lê aquele processo; ao encerrar, perde o acesso
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+select public.create_partnership_invite(:'office_a', 'b@teste.dev', 'Parceria em inventários') as ptoken \gset
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c', 'c@teste.dev');
+select pg_temp.expect_error($$select public.accept_partnership('$$ || :'ptoken' || $$', '$$ || :'office_a' || $$')$$, 'outra pessoa aceitar o convite de parceria');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'b@teste.dev');
+select public.accept_partnership(:'ptoken', :'office_b') as pid \gset
+select pg_temp.expect_count($$select * from public.cases where id = '$$ || :'case_a' || $$'$$, 0, 'antes de compartilhar, B não vê o processo de A');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c', 'c@teste.dev');
+select pg_temp.expect_error($$select public.share_case('$$ || :'case_a' || $$', '$$ || :'pid' || $$', 50, false)$$, 'estagiária compartilhar processo');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+select public.share_case(:'case_a', :'pid', 50, false) as share_id \gset
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'b@teste.dev');
+select pg_temp.expect_count($$select * from public.cases where id = '$$ || :'case_a' || $$'$$, 1, 'parceiro vê o processo compartilhado');
+select pg_temp.expect_count($$select * from public.case_updates where case_id = '$$ || :'case_a' || $$'$$, 2, 'parceiro vê os andamentos do processo');
+select pg_temp.expect_count($$select * from public.clients where office_id = '$$ || :'office_a' || $$'$$, 0, 'parceiro não vê os clientes');
+select pg_temp.expect_count($$select * from public.documents where case_id = '$$ || :'case_a' || $$'$$, 0, 'parceiro não vê documentos sem liberação');
+select pg_temp.expect_count('select * from public.transactions', 0, 'parceiro não vê o financeiro');
+update public.cases set title = 'invadido' where id = :'case_a';
+select pg_temp.expect_count($$select * from public.cases where title = 'invadido'$$, 0, 'parceiro não altera o processo');
+insert into public.partner_comments (case_id, author_name, author_office_name, body) values (:'case_a', 'B', 'Escritório B', 'Podemos dividir a audiência?');
+select pg_temp.expect_count($$select * from public.shared_with_me('$$ || :'office_b' || $$')$$, 1, 'aba de parcerias lista o processo');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+select public.share_case(:'case_a', :'pid', 50, true);
+select pg_temp.expect_count('select * from public.partner_comments', 1, 'dono vê o comentário do parceiro');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'b@teste.dev');
+select pg_temp.expect_count($$select * from public.documents where case_id = '$$ || :'case_a' || $$'$$, 1, 'parceiro vê documentos liberados');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+select public.end_partnership(:'pid');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'b@teste.dev');
+select pg_temp.expect_count($$select * from public.cases where id = '$$ || :'case_a' || $$'$$, 0, 'ao encerrar, parceiro perde o acesso');
+select pg_temp.expect_error($$insert into public.partner_comments (case_id, author_name, author_office_name, body) values ('$$ || :'case_a' || $$', 'B', 'B', 'oi')$$, 'comentar depois de encerrada');
+reset role;
+
 -- 9) Apagar um escritório (painel do Supabase) funciona em cascata
 delete from public.offices where slug = 'escritorio-b';
 do $$ begin if exists (select 1 from public.office_members where office_id not in (select id from public.offices)) then raise exception 'FALHA: cascata'; end if; end $$;
