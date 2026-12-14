@@ -5,7 +5,43 @@ import type { Office } from "@/lib/tenant/offices";
 import { initials } from "@/lib/utils/br";
 import { cn } from "@/lib/utils/cn";
 
-type BrandOffice = Pick<Office, "id" | "name" | "tagline" | "logoUrl" | "logoDarkUrl" | "brandStyle">;
+type BrandOffice = Pick<Office, "id" | "name" | "tagline" | "logoUrl" | "logoDarkUrl" | "brandStyle"> & { slug?: string };
+
+/** Identidade visual pronta dos escritórios fundadores: o símbolo e o nome como no projeto visual. */
+const KITS: Record<string, { name: string; tagline: string; style: "spaced-caps" | "serif"; mark: string; markDark: string; w: number; h: number }> = {
+  "jossylene-alves-advocacia": { name: "Jossylene Alves", tagline: "Advocacia e consultoria", style: "spaced-caps", mark: "/brand/jossylene-mark.png", markDark: "/brand/jossylene-mark-dark.png", w: 38, h: 32 },
+  "ittalo-alves-advocacia": { name: "Ittalo Alves", tagline: "Advogado", style: "serif", mark: "/brand/ittalo-mark.png", markDark: "/brand/ittalo-mark-dark.png", w: 32, h: 32 },
+};
+const kitOf = (o: BrandOffice) => (o.slug ? KITS[o.slug] : undefined);
+
+function KitMark({ kit, scale = 1 }: { kit: (typeof KITS)[string]; scale?: number }) {
+  const style = { width: Math.round(kit.w * scale), height: Math.round(kit.h * scale) };
+  return (
+    <span className="relative inline-flex shrink-0" style={style} aria-hidden>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={kit.mark} alt="" className="h-full w-full object-contain dark:hidden" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={kit.markDark} alt="" className="hidden h-full w-full object-contain dark:block" />
+    </span>
+  );
+}
+
+function KitName({ kit, tagline }: { kit: (typeof KITS)[string]; tagline: string }) {
+  if (kit.style === "spaced-caps") {
+    return (
+      <span className="flex min-w-0 flex-col gap-[3px] font-brand">
+        <span className="whitespace-nowrap text-[13px] font-normal uppercase leading-none tracking-[0.28em] text-text">{kit.name}</span>
+        <span className="whitespace-nowrap text-[10px] font-light uppercase leading-none tracking-[0.22em] text-text-2">{tagline}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="flex min-w-0 flex-col gap-px">
+      <span className="whitespace-nowrap font-brand text-[21px] font-semibold leading-[1.1] text-text">{kit.name}</span>
+      <span className="whitespace-nowrap text-[10px] uppercase leading-none tracking-[0.22em] text-text-2">{tagline}</span>
+    </span>
+  );
+}
 
 const ratios = new Map<string, number>();
 const keyOf = (url: string) => url.split("?")[0];
@@ -60,6 +96,8 @@ function LogoImg({ office, height, maxWidth }: { office: BrandOffice; height: nu
 /** Só a marca: para espaços pequenos (cabeçalho no celular, barra recolhida). */
 export function OfficeLogo({ office, size = 32, maxWide = 140 }: { office: BrandOffice; size?: number; maxWide?: number }) {
   const ratio = useLogoRatio(office);
+  const kit = kitOf(office);
+  if (kit) return <KitMark kit={kit} scale={size / 32} />;
   if (!office.logoUrl) return <Monogram name={office.name} size={size} />;
   const wide = isWide(ratio);
   return <LogoImg office={office} height={wide ? Math.round(size * 0.8) : size} maxWidth={wide ? maxWide : size * 1.4} />;
@@ -93,6 +131,10 @@ function OfficeName({ office }: { office: BrandOffice }) {
 /** Marca completa da barra lateral: logotipo horizontal sozinho, ou símbolo + nome. */
 export function OfficeLockup({ office, collapsed }: { office: BrandOffice; collapsed?: boolean }) {
   const ratio = useLogoRatio(office);
+  const kit = kitOf(office);
+  if (kit) {
+    return collapsed ? <KitMark kit={kit} /> : <><KitMark kit={kit} /><KitName kit={kit} tagline={office.tagline || kit.tagline} /><span className="sr-only">{office.name}</span></>;
+  }
   const wide = !!office.logoUrl && isWide(ratio);
   if (collapsed) {
     return wide ? <Monogram name={office.name} size={34} /> : <OfficeLogo office={office} size={34} />;
