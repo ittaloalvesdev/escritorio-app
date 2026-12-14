@@ -43,6 +43,24 @@ do $$ begin
   if (select full_name from public.profiles where id = '00000000-0000-0000-0000-00000000000a') <> 'Ana Titular' then raise exception 'FALHA: nome do perfil'; end if;
 end $$;
 
+-- 1b) Código de acesso: sem código não cria escritório; Ana é administradora da plataforma
+insert into public.platform_admins (user_id) values ('00000000-0000-0000-0000-00000000000a');
+update public.profiles set access_granted_at = now() where id = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'b@teste.dev');
+select pg_temp.expect_error($$select public.create_office('Sem código', 'sem-codigo')$$, 'criar escritório sem código de acesso');
+select pg_temp.expect_error($$select * from public.admin_users()$$, 'quem não é administrador ver usuários');
+select pg_temp.expect_error($$select public.admin_create_codes(1, 1, 30, 'x')$$, 'quem não é administrador gerar código');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+select code as acode from public.admin_create_codes(1, 1, 30, 'Cliente teste') as code \gset
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'b@teste.dev');
+select public.redeem_access_code(:'acode');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c', 'c@teste.dev');
+select pg_temp.expect_error($$select public.redeem_access_code('$$ || :'acode' || $$')$$, 'reusar código de uso único');
+reset role;
+
 -- 2) Ana cria o escritório A; Bruno cria o B
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
 select public.create_office('Escritório A', 'escritorio-a') as office_a \gset
@@ -302,6 +320,14 @@ reset role;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'b@teste.dev');
 select pg_temp.expect_count($$select * from public.cases where id = '$$ || :'case_a' || $$'$$, 0, 'ao encerrar, parceiro perde o acesso');
 select pg_temp.expect_error($$insert into public.partner_comments (case_id, author_name, author_office_name, body) values ('$$ || :'case_a' || $$', 'B', 'B', 'oi')$$, 'comentar depois de encerrada');
+reset role;
+
+-- 8i) Suspensão: escritório suspenso fica sem acesso até reativar
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+select public.admin_set_suspended(:'office_a', true);
+select pg_temp.expect_count('select * from public.clients', 0, 'escritório suspenso fica sem acesso');
+select public.admin_set_suspended(:'office_a', false);
+select pg_temp.expect_count('select * from public.clients', 2, 'reativado volta ao normal');
 reset role;
 
 -- 9) Apagar um escritório (painel do Supabase) funciona em cascata

@@ -27,6 +27,10 @@ export function SignUpForm({ next }: { next: string }) {
       <FormError message={state.error} />
       <Field label="Nome completo" key={"n" + (state.values?.full_name ?? "")} defaultValue={state.values?.full_name} name="full_name" autoComplete="name" required error={state.fieldErrors?.full_name} />
       <Field label="E-mail" key={"e" + (state.values?.email ?? "")} defaultValue={state.values?.email} name="email" type="email" autoComplete="email" required error={state.fieldErrors?.email} />
+      {next.startsWith("/convite/") ? null : (
+        <Field label="Código de acesso" key={"c" + (state.values?.access_code ?? "")} defaultValue={state.values?.access_code} name="access_code" autoComplete="off" placeholder="NJ-XXXX-XXXX" required
+          hint="Você recebe o código ao contratar o Nosso Jurídico." error={state.fieldErrors?.access_code} inputClassName="font-mono uppercase tracking-wider" />
+      )}
       <PasswordField label="Senha" name="password" autoComplete="new-password" required hint="Pelo menos 8 caracteres." error={state.fieldErrors?.password} />
       <SubmitButton>Criar conta</SubmitButton>
       <p className="text-center text-[14px] text-text-2">

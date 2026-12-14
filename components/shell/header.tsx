@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, Building2, CalendarDays, HardDriveDownload, Check, CircleHelp, Clock, LogOut, Monitor, Moon, Plus, Search, Settings2, Sun } from "lucide-react";
+import { Bell, Building2, CalendarDays, CheckSquare, HardDriveDownload, ShieldCheck, Check, CircleHelp, Clock, LogOut, Monitor, Moon, Plus, Search, Settings2, Sun } from "lucide-react";
 import { MODULES, isAvailable, moduleHref } from "@/lib/navigation/modules";
 import { canEditFinance } from "@/lib/supabase/types";
 import { useTheme, type ThemeMode } from "@/components/theme/theme-provider";
@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { OfficeLogo } from "./office-brand";
-import { useAlerts, useMe, useMyOffices, useOffice, usePerson } from "./office-context";
+import { useAlerts, useIsAdmin, useMe, useMyOffices, useOffice, usePerson } from "./office-context";
 
 const QUICK_CREATE = [
   { key: "clientes", label: "Cliente", path: "clientes/novo" },
@@ -40,6 +40,7 @@ export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
   const offices = useMyOffices();
   const alerts = useAlerts();
   const myPhoto = usePerson(me.id)?.avatarUrl ?? null;
+  const isAdmin = useIsAdmin();
   const urgent = alerts.filter((a) => a.urgent).length;
   const { mode, setMode } = useTheme();
 
@@ -109,7 +110,7 @@ export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
               {alerts.map((a) => (
                 <li key={a.id}>
                   <Link href={a.href} className="flex items-start gap-3 px-4 py-2.5 hover:bg-surface-2">
-                    {a.kind === "prazo" ? <Clock className={`mt-0.5 size-4 shrink-0 ${a.urgent ? "text-critical" : "text-warning"}`} /> : a.kind === "backup" ? <HardDriveDownload className="mt-0.5 size-4 shrink-0 text-warning" /> : <CalendarDays className="mt-0.5 size-4 shrink-0 text-accent-text" />}
+                    {a.kind === "prazo" ? <Clock className={`mt-0.5 size-4 shrink-0 ${a.urgent ? "text-critical" : "text-warning"}`} /> : a.kind === "backup" ? <HardDriveDownload className="mt-0.5 size-4 shrink-0 text-warning" /> : a.kind === "tarefa" ? <CheckSquare className={`mt-0.5 size-4 shrink-0 ${a.urgent ? "text-critical" : "text-accent-text"}`} /> : <CalendarDays className="mt-0.5 size-4 shrink-0 text-accent-text" />}
                     <span className="min-w-0">
                       <span className="block truncate text-[14px]">{a.title}</span>
                       <span className={`text-[12px] ${a.urgent ? "font-medium text-critical" : "text-text-2"}`}>{a.when}</span>
@@ -188,6 +189,11 @@ export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
           <DropdownMenuItem asChild>
             <Link href={`/${office.slug}/configuracoes`}><Settings2 />Configurações</Link>
           </DropdownMenuItem>
+          {isAdmin ? (
+            <DropdownMenuItem asChild>
+              <Link href="/admin"><ShieldCheck />Painel da plataforma</Link>
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem onSelect={() => (document.getElementById("form-sair") as HTMLFormElement | null)?.requestSubmit()}>
             <LogOut />Sair
           </DropdownMenuItem>

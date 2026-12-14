@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/tenant/server";
 import type { OfficeRow } from "@/lib/supabase/types";
 import { OnboardingWizard } from "@/components/setup/onboarding-wizard";
+import { RedeemCodeForm } from "@/components/auth/redeem-code-form";
 
 export const metadata: Metadata = { title: "Configurar escritório" };
 
@@ -13,6 +14,15 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   if (!session) redirect("/entrar?proximo=/onboarding");
   const startNew = (await searchParams).novo === "1";
   const supabase = await createClient();
+
+  // Criar escritório exige código de acesso (cliente do Nosso Jurídico).
+  const { data: access } = await supabase.rpc("has_access");
+  if (!access) {
+    const { data: auth } = await supabase.auth.getUser();
+    const code = (auth.user?.user_metadata as { access_code?: string } | undefined)?.access_code;
+    const redeemed = code ? !(await supabase.rpc("redeem_access_code", { p_code: code })).error : false;
+    if (!redeemed) return <RedeemCodeForm />;
+  }
 
   // Retoma um escritório criado por esta pessoa cujo cadastro não terminou.
   let office: (OfficeRow & { logoUrl: string | null; logoDarkUrl: string | null }) | null = null;

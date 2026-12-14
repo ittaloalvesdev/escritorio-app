@@ -4,11 +4,19 @@ import { ChevronRight, Plus } from "lucide-react";
 import { getMe, getMyOffices } from "@/lib/tenant/server";
 import { ROLE_LABEL } from "@/lib/supabase/types";
 import { ProductBrand } from "@/components/brand";
+import { Landing } from "@/components/landing/landing";
+
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: { absolute: "Nosso Jurídico · Seu escritório de advocacia, inteiro" },
+  description: "Clientes, processos, prazos pelo CPC, agenda, documentos no timbrado, financeiro e equipe em um só lugar, com andamentos direto do tribunal.",
+};
 
 /** Início: leva direto ao escritório, ao cadastro ou à escolha entre vários. */
 export default async function Home() {
   const session = await getMe();
-  if (!session) redirect("/entrar");
+  if (!session) return <Landing />;
   const offices = await getMyOffices();
   if (offices.length === 0) redirect("/onboarding");
   // Quem criou um escritório e parou no meio do cadastro volta de onde parou.

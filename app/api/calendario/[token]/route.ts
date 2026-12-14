@@ -33,14 +33,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
         uid: r.uid,
         title: prefix + r.title,
         start,
-        end: r.ends_at ? new Date(r.ends_at) : null,
         allDay: r.all_day,
         date: r.all_day ? localDate(start) : undefined,
         location: r.location,
         description: r.description,
         updated: new Date(r.updated_at),
         // Prazo: aviso às 9h do dia anterior. Compromisso: 1 hora antes.
-        alarmMinutesBefore: r.kind === "prazo" ? 15 * 60 : r.all_day ? undefined : 60,
+        alarmMinutesBefore: r.kind === "prazo" ? 15 * 60 : r.kind === "tarefa" ? 0 : r.all_day ? undefined : 60,
+        end: r.kind === "tarefa" ? new Date(start.getTime() + 15 * 60000) : r.ends_at ? new Date(r.ends_at) : null,
       };
     }),
   );

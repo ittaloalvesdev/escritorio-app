@@ -57,16 +57,24 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
       password: Password,
     })
     .safeParse({ full_name: form.get("full_name"), email: form.get("email"), password: form.get("password") });
-  const values = { full_name: String(form.get("full_name") ?? ""), email: String(form.get("email") ?? "") };
+  const code = String(form.get("access_code") ?? "").trim().toUpperCase();
+  const values = { full_name: String(form.get("full_name") ?? ""), email: String(form.get("email") ?? ""), access_code: code };
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
 
   const next = safeNext(form.get("proximo"));
+  const invited = next.startsWith("/convite/");
   const supabase = await createClient();
+  if (!invited) {
+    // Sem convite da equipe, só entra quem tem um código de acesso (cliente do Nosso Jurídico).
+    const { data: status } = await supabase.rpc("access_code_status", { p_code: code });
+    const msg: Record<string, string> = { invalido: "Código de acesso inválido.", expirado: "Este código de acesso expirou.", esgotado: "Este código de acesso já foi usado." };
+    if (status !== "valido") return { fieldErrors: { access_code: code ? msg[status as string] ?? msg.invalido : "Informe o código de acesso que você recebeu." }, values };
+  }
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      data: { full_name: parsed.data.full_name },
+      data: { full_name: parsed.data.full_name, ...(code ? { access_code: code } : {}) },
       emailRedirectTo: `${await siteUrl()}/auth/callback?proximo=${encodeURIComponent(next === "/" ? "/onboarding" : next)}`,
     },
   });
@@ -97,4 +105,14 @@ export async function updatePassword(_: FormState, form: FormData): Promise<Form
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) return { error: translate(error.message) };
   redirect("/");
+}
+
+/** Libera a criação de escritório com um código de acesso. */
+export async function redeemCode(_: FormState, form: FormData): Promise<FormState> {
+  const code = String(form.get("access_code") ?? "").trim().toUpperCase();
+  if (!/^NJ-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return { fieldErrors: { access_code: "O código tem o formato NJ-XXXX-XXXX." }, values: { access_code: code } };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("redeem_access_code", { p_code: code });
+  if (error) return { fieldErrors: { access_code: /[À-ú]/.test(error.message) ? error.message : "Código de acesso inválido." }, values: { access_code: code } };
+  redirect("/onboarding");
 }

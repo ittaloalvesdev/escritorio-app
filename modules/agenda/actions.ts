@@ -128,6 +128,7 @@ const TaskInput = z.object({
   status: z.enum(["a_fazer", "fazendo", "feita"]).default("a_fazer"),
   assignee_id: opt(z.string().uuid()),
   case_id: opt(z.string().uuid()),
+  remind_at: opt(z.string().datetime({ offset: true })),
 });
 
 export async function saveTask(input: unknown): Promise<Result<{ id: string }>> {
@@ -164,6 +165,20 @@ export async function deleteTask(input: unknown): Promise<Result> {
   if (!p.success) return { ok: false };
   const { supabase } = await db();
   const { data, error } = await supabase.from("tasks").update({ deleted_at: new Date().toISOString() }).eq("id", p.data.id).select("id");
+  if (error || !data?.length) return { ok: false, error: dbError(error?.message ?? "permission") };
+  refresh();
+  return { ok: true };
+}
+
+/** Adia a tarefa (novo prazo) e/ou define quando lembrar. */
+export async function snoozeTask(input: unknown): Promise<Result> {
+  const p = z.object({ id: z.string().uuid(), due_date: z.string().regex(DATE).nullable().optional(), remind_at: z.string().datetime({ offset: true }).nullable().optional() }).safeParse(input);
+  if (!p.success) return { ok: false };
+  const patch: Record<string, string | null> = {};
+  if (p.data.due_date !== undefined) patch.due_date = p.data.due_date;
+  if (p.data.remind_at !== undefined) patch.remind_at = p.data.remind_at;
+  const { supabase } = await db();
+  const { data, error } = await supabase.from("tasks").update(patch).eq("id", p.data.id).select("id");
   if (error || !data?.length) return { ok: false, error: dbError(error?.message ?? "permission") };
   refresh();
   return { ok: true };

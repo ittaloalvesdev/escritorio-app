@@ -5,7 +5,7 @@ import type { Me, Office, OfficeLink } from "@/lib/tenant/offices";
 import type { Alert } from "@/lib/data/alerts";
 import type { Person } from "@/lib/data/people";
 
-type Ctx = { office: Office; me: Me; offices: OfficeLink[]; alerts: Alert[]; people: Person[]; unread: number };
+type Ctx = { office: Office; me: Me; offices: OfficeLink[]; alerts: Alert[]; people: Person[]; unread: number; isAdmin: boolean };
 const OfficeContext = createContext<Ctx | null>(null);
 
 export function OfficeProvider({ value, children }: { value: Ctx; children: React.ReactNode }) {
@@ -37,3 +37,4 @@ export function usePerson(id: string | null | undefined) {
   const people = useCtx().people;
   return id ? people.find((p) => p.id === id) ?? null : null;
 }
+export const useIsAdmin = () => useCtx().isAdmin;

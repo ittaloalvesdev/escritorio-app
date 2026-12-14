@@ -23,7 +23,7 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
-  const isPublic = PUBLIC.some((p) => path === p || path.startsWith(p + "/"));
+  const isPublic = path === "/" || PUBLIC.some((p) => path === p || path.startsWith(p + "/"));
 
   if (!data.user && !isPublic) {
     const url = request.nextUrl.clone();

@@ -2,10 +2,10 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { localDate } from "@/lib/utils/ics";
 
-export type Alert = { id: string; kind: "prazo" | "compromisso" | "backup"; title: string; when: string; href: string; urgent: boolean };
+export type Alert = { id: string; kind: "prazo" | "compromisso" | "backup" | "tarefa"; title: string; when: string; href: string; urgent: boolean };
 
 /** Avisos do sino: prazos vencidos ou perto de vencer e compromissos de hoje e amanhã. */
-export async function officeAlerts(officeId: string, slug: string, reminderDays: number, backup?: { manager: boolean; last: string | null }): Promise<Alert[]> {
+export async function officeAlerts(officeId: string, slug: string, reminderDays: number, backup?: { manager: boolean; last: string | null }, meId?: string): Promise<Alert[]> {
   const supabase = await createClient();
   const today = localDate(new Date());
   const limit = new Date(Date.now() + Math.max(reminderDays, 1) * 86400000);
@@ -17,6 +17,10 @@ export async function officeAlerts(officeId: string, slug: string, reminderDays:
       .order("starts_at").limit(10),
   ]);
   const out: Alert[] = [];
+  if (meId) {
+    const { data: tk } = await supabase.from("tasks").select("id, title, due_date").eq("office_id", officeId).eq("assignee_id", meId).neq("status", "feita").is("deleted_at", null).lte("due_date", today).order("due_date").limit(8);
+    for (const t of tk ?? []) out.push({ id: `t-${t.id}`, kind: "tarefa", title: t.title as string, when: (t.due_date as string) < today ? "Tarefa atrasada" : "Tarefa para hoje", href: `/${slug}/tarefas`, urgent: (t.due_date as string) < today });
+  }
   if (backup?.manager && (!backup.last || Date.now() - new Date(backup.last).getTime() > 7 * 86400000)) {
     out.push({ id: "backup", kind: "backup", title: "Fazer o backup semanal", when: backup.last ? `Último em ${new Date(backup.last).toLocaleDateString("pt-BR", { timeZone: "America/Fortaleza" })}` : "Nenhum backup feito ainda", href: `/${slug}/configuracoes#backup`, urgent: false });
   }
