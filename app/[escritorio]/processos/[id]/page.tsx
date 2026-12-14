@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getOffice } from "@/lib/tenant/server";
+import { getMe, getOffice } from "@/lib/tenant/server";
 import { SIDE_LABEL, STATUS_LABEL, canDelete, canWrite, statusTone, type CaseRow, type PartyRole } from "@/lib/supabase/types";
 import { formatCNJ, formatDate, formatMoney, relativeTime } from "@/lib/utils/format";
 import { caseFormOptions } from "@/lib/data/options";
@@ -14,6 +14,8 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { buttonVariants } from "@/components/ui/button";
 import { DeleteButton } from "@/components/ui/delete-button";
 import { CaseUpdates } from "@/components/cases/case-updates";
+import { ChatView } from "@/components/chat/chat-view";
+import type { Msg } from "@/modules/chat/actions";
 import { CaseParties } from "@/components/cases/case-parties";
 import { DocumentsPanel } from "@/components/documents/documents-panel";
 import { deleteCase } from "@/modules/cases/actions";
@@ -38,12 +40,14 @@ export default async function CasePage({ params, searchParams }: { params: P; se
   const { data: k } = await supabase.from("cases").select("*").eq("id", id).eq("office_id", ctx.office.id).is("deleted_at", null).maybeSingle<CaseRow>();
   if (!k) notFound();
 
-  const [{ data: client }, { data: updates }, { data: parties }, { data: docs }, opts] = await Promise.all([
+  const [{ data: client }, { data: updates }, { data: parties }, { data: docs }, opts, { data: comments }, session] = await Promise.all([
     supabase.from("clients").select("id, name").eq("id", k.client_id).maybeSingle(),
     supabase.from("case_updates").select("id, happened_on, description, source, created_at, author:profiles!case_updates_created_by_fkey(full_name)").eq("case_id", id).order("happened_on", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("case_parties").select("id, name, role, document, lawyer").eq("case_id", id).order("created_at"),
     supabase.from("documents").select("id, name, size_bytes, mime_type, created_at").eq("case_id", id).is("deleted_at", null).order("created_at", { ascending: false }),
     caseFormOptions(ctx.office.id, []),
+    supabase.from("team_messages").select("id, author_id, body, created_at, edited_at, task_id, case_id").eq("case_id", id).is("deleted_at", null).order("created_at").limit(300),
+    getMe(),
   ]);
 
   const base = `/${ctx.office.slug}/processos/${id}`;
@@ -93,6 +97,7 @@ export default async function CasePage({ params, searchParams }: { params: P; se
             tabs={[
               { key: "andamentos", label: "Andamentos", href: base, count: updates?.length },
               { key: "documentos", label: "Documentos", href: `${base}?aba=documentos`, count: docs?.length },
+              { key: "comentarios", label: "Comentários", href: `${base}?aba=comentarios`, count: comments?.length },
             ]}
           />
           {tab === "andamentos" ? (
@@ -111,6 +116,10 @@ export default async function CasePage({ params, searchParams }: { params: P; se
                 author: (u.author as unknown as { full_name: string | null } | null)?.full_name ?? null,
               }))}
             />
+          ) : tab === "comentarios" && session ? (
+            <div className="rounded-[var(--radius-card)] border border-line bg-surface p-4 sm:p-5">
+              <ChatView officeId={ctx.office.id} officeSlug={ctx.office.slug} caseId={k.id} meId={session.me.id} initial={(comments ?? []) as Msg[]} />
+            </div>
           ) : (
             <DocumentsPanel
               officeId={ctx.office.id}

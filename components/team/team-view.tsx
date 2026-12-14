@@ -11,7 +11,7 @@ import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
 import { toast } from "@/components/feedback/toaster";
 import { InviteForm } from "@/components/setup/invite-form";
 
-type Member = { user_id: string; name: string; role: OfficeRole; active: boolean; oab: string | null };
+type Member = { user_id: string; name: string; role: OfficeRole; active: boolean; oab: string | null; avatarUrl?: string | null };
 
 const PERMS: [OfficeRole, string][] = [
   ["titular", "Tudo, inclusive equipe, dados do escritório e titulares."],
@@ -40,7 +40,7 @@ export function TeamView({ officeId, members, meId, canManage, isTitular }: { of
             const editable = canManage && m.user_id !== meId && (isTitular || m.role !== "titular");
             return (
               <li key={m.user_id} className="flex flex-wrap items-center gap-3 px-4 py-3.5 sm:px-5">
-                <Avatar name={m.name} />
+                <Avatar name={m.name} src={m.avatarUrl} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px] font-medium">{m.name}{m.user_id === meId ? " (você)" : ""}</p>
                   <p className="truncate text-[13px] text-text-2">{m.oab ?? "Sem OAB informada"}</p>
@@ -64,7 +64,7 @@ export function TeamView({ officeId, members, meId, canManage, isTitular }: { of
             <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
               {inactive.map((m) => (
                 <li key={m.user_id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                  <Avatar name={m.name} />
+                  <Avatar name={m.name} src={m.avatarUrl} />
                   <span className="min-w-0 flex-1 truncate text-[15px] text-text-2">{m.name}</span>
                   <Button variant="secondary" size="sm" onClick={() => change(m, { active: true })}>Devolver acesso</Button>
                 </li>

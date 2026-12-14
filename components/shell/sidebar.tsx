@@ -7,7 +7,7 @@ import { GROUP_LABELS, MODULES, isAvailable, moduleHref, type ModuleDef } from "
 import { cn } from "@/lib/utils/cn";
 import { Tooltip } from "@/components/ui/tooltip";
 import { OfficeLockup } from "./office-brand";
-import { useOffice } from "./office-context";
+import { useOffice, useUnread } from "./office-context";
 
 const GROUPS: ModuleDef["group"][] = ["principal", "rotina", "gestao", "mais"];
 
@@ -64,11 +64,14 @@ function NavItem({ m, collapsed, pathname, officeSlug }: { m: ModuleDef; collaps
   const active = m.href ? pathname === href || pathname.startsWith(href + "/") : pathname === href;
   const available = isAvailable(m);
   const Icon = m.icon;
+  const unread = useUnread();
+  const badge = m.key === "conversa" && unread > 0 && !(m.href && pathname.startsWith(moduleHref(officeSlug, m))) ? unread : 0;
 
   const inner = (
     <>
       <Icon className="size-[18px] shrink-0" strokeWidth={1.7} aria-hidden />
       {collapsed ? <span className="sr-only">{m.label}</span> : <span className="truncate">{m.label}</span>}
+      {badge ? <span className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-on-accent", collapsed ? "absolute right-1.5 top-0.5 h-4 min-w-4 text-[10px]" : "ml-auto")}>{badge}</span> : null}
       {!available && !collapsed ? (
         <span className="ml-auto rounded-full border border-line px-1.5 text-[10px] font-medium text-text-2">Etapa {m.stage}</span>
       ) : null}
@@ -76,7 +79,7 @@ function NavItem({ m, collapsed, pathname, officeSlug }: { m: ModuleDef; collaps
   );
 
   const cls = cn(
-    "flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] transition-colors duration-150",
+    "relative flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] transition-colors duration-150",
     collapsed && "justify-center px-0",
     active ? "bg-accent-soft font-semibold text-accent-text" : "text-text hover:bg-field",
     !available && !active && "text-text-2",

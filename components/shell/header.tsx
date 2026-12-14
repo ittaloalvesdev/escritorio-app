@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { OfficeLogo } from "./office-brand";
-import { useAlerts, useMe, useMyOffices, useOffice } from "./office-context";
+import { useAlerts, useMe, useMyOffices, useOffice, usePerson } from "./office-context";
 
 const QUICK_CREATE = [
   { key: "clientes", label: "Cliente", path: "clientes/novo" },
@@ -39,6 +39,7 @@ export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
   const me = useMe();
   const offices = useMyOffices();
   const alerts = useAlerts();
+  const myPhoto = usePerson(me.id)?.avatarUrl ?? null;
   const urgent = alerts.filter((a) => a.urgent).length;
   const { mode, setMode } = useTheme();
 
@@ -148,9 +149,12 @@ export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
           <button
             type="button"
             aria-label="Perfil e preferências"
-            className="ml-1 grid size-9 place-items-center rounded-full bg-accent-soft text-[13px] font-semibold text-accent-text transition-opacity hover:opacity-85"
+            className="ml-1 grid size-9 place-items-center overflow-hidden rounded-full bg-accent-soft text-[13px] font-semibold text-accent-text transition-opacity hover:opacity-85"
           >
-            {me.initials}
+            {myPhoto ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={myPhoto} alt="" className="size-full object-cover" />
+            ) : me.initials}
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-64">

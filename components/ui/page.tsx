@@ -25,7 +25,13 @@ export function Card({ children, className }: { children: React.ReactNode; class
   return <section className={cn("rounded-[var(--radius-card)] border border-line bg-surface", className)}>{children}</section>;
 }
 
-export function Avatar({ name, size = 36, className }: { name: string; size?: number; className?: string }) {
+export function Avatar({ name, size = 36, className, src }: { name: string; size?: number; className?: string; src?: string | null }) {
+  if (src) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt="" aria-hidden width={size} height={size} className={cn("shrink-0 rounded-full object-cover ring-1 ring-line", className)} style={{ width: size, height: size }} />
+    );
+  }
   return (
     <span
       aria-hidden

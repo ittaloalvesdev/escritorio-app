@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Activity, Clock, FileText, History, Scale, User, Wallet } from "lucide-react";
+import { Activity, CheckSquare, Clock, FileText, History, Scale, User, Wallet } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getMe, getOffice } from "@/lib/tenant/server";
 import { formatDate, formatMoney, relativeTime } from "@/lib/utils/format";
@@ -12,6 +12,8 @@ import { Greeting } from "@/components/dashboard/greeting";
 import { MiniCalendar } from "@/components/dashboard/mini-calendar";
 import { Panel } from "@/components/dashboard/panel";
 import { EmptyState } from "@/components/feedback/empty-state";
+import { ChatView } from "@/components/chat/chat-view";
+import type { Msg } from "@/modules/chat/actions";
 
 type Act = { at: string; text: string; href: string; icon: "cliente" | "processo" | "andamento" | "documento" };
 const ICONS = { cliente: User, processo: Scale, andamento: History, documento: FileText } as const;
@@ -40,6 +42,11 @@ export default async function Overview({ params }: { params: Promise<{ escritori
     spent: sum((t) => t.kind === "despesa" && inMonth(t.paid_on)),
     overdue: sum((t) => t.kind === "receita" && !t.paid_on && t.due_date < today),
   };
+  const [teamMsgs, myTasks] = await Promise.all([
+    supabase.from("team_messages").select("id, author_id, body, created_at, edited_at, task_id, case_id").eq("office_id", office).is("case_id", null).is("deleted_at", null).order("created_at", { ascending: false }).limit(6),
+    supabase.from("tasks").select("id, title, due_date, status, assignee_id").eq("office_id", office).is("deleted_at", null).neq("status", "feita")
+      .or(`assignee_id.eq.${session.me.id},assignee_id.is.null`).order("due_date", { ascending: true, nullsFirst: false }).limit(6),
+  ]);
   const [activeCases, clientsCount, newClients, recentClients, recentCases, recentUpdates, recentDocs, soon, hearings, upcomingDeadlines, monthEvents] = await Promise.all([
     supabase.from("cases").select("id", { count: "exact", head: true }).eq("office_id", office).eq("status", "ativo").is("deleted_at", null),
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("office_id", office).is("deleted_at", null),
@@ -117,6 +124,33 @@ export default async function Overview({ params }: { params: Promise<{ escritori
       </section>
 
       <div className="grid gap-6 md:grid-cols-2">
+        <Panel title="Conversa da equipe" action={<Link href={`/${s}/conversa`} className="text-[13px] text-accent-text hover:underline">Abrir conversa</Link>}>
+          <ChatView officeId={office} officeSlug={s} meId={session.me.id} initial={((teamMsgs.data ?? []) as Msg[]).reverse()} compact />
+        </Panel>
+        <Panel title="Minhas tarefas" action={<Link href={`/${s}/tarefas`} className="text-[13px] text-accent-text hover:underline">Ver quadro</Link>}>
+          {(myTasks.data ?? []).length ? (
+            <ul className="-mx-2 flex flex-col">
+              {(myTasks.data ?? []).map((t) => {
+                const late = t.due_date && t.due_date < today;
+                return (
+                  <li key={t.id}>
+                    <Link href={`/${s}/tarefas`} className="flex items-start gap-3 rounded-lg px-2 py-2.5 hover:bg-surface-2">
+                      <span className={`mt-1 size-2.5 shrink-0 rounded-full ${t.status === "fazendo" ? "bg-accent" : "border-2 border-line"}`} aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 text-[14px]">{t.title}</span>
+                        <span className={`text-[12px] ${late ? "font-medium text-critical" : "text-text-2"}`}>
+                          {t.status === "fazendo" ? "Fazendo" : "A fazer"}{t.due_date ? ` · ${late ? "atrasada desde" : "até"} ${formatDate(t.due_date)}` : ""}{t.assignee_id ? "" : " · sem responsável"}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <EmptyState icon={CheckSquare} title="Nenhuma tarefa com você" description="Tarefas atribuídas a você, inclusive as criadas a partir da conversa, aparecem aqui." />
+          )}
+        </Panel>
         <Panel title="Próximos prazos" action={<Link href={`/${s}/prazos`} className="text-[13px] text-accent-text hover:underline">Ver todos</Link>}>
           {upcomingDeadlines.data?.length ? (
             <ul className="-mx-2 flex flex-col">

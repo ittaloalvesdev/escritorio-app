@@ -6,6 +6,8 @@ import { ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getMe, getOffice } from "@/lib/tenant/server";
 import { LetterheadManager } from "@/components/docs/letterhead-manager";
+import { AvatarUploader } from "@/components/setup/avatar-uploader";
+import { officePeople } from "@/lib/data/people";
 import type { OfficeRole } from "@/lib/supabase/types";
 import { AppearanceSettings } from "@/components/dashboard/appearance-settings";
 import { OfficeSettings } from "@/components/setup/office-settings";
@@ -80,6 +82,15 @@ export default async function Settings({ params }: { params: Promise<{ escritori
           <AppearanceSettings />
         </div>
       </section>
+
+      {session ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="px-1 text-[17px] font-semibold">Minha foto</h2>
+          <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:p-6">
+            <AvatarUploader userId={session.me.id} name={session.me.fullName} initialUrl={(await officePeople(ctx.office.id)).find((p) => p.id === session.me.id)?.avatarUrl ?? null} />
+          </div>
+        </section>
+      ) : null}
 
       <section className="flex flex-col gap-3">
         <h2 className="px-1 text-[17px] font-semibold">Meu papel timbrado</h2>

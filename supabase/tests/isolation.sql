@@ -243,6 +243,24 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'b@teste.dev');
 select pg_temp.expect_count($$select * from storage.objects where bucket_id = 'user-assets'$$, 0, 'outro escritório não lê o timbrado');
 reset role;
 
+-- 8g) Conversa da equipe: só membros leem; ninguém escreve em nome de outro nem edita mensagem alheia
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+insert into public.team_messages (office_id, body) values (:'office_a', 'Bom dia, equipe!');
+insert into public.team_messages (office_id, case_id, body) values (:'office_a', :'case_a', 'Comentário no processo');
+select pg_temp.expect_error($$insert into public.team_messages (office_id, author_id, body) values ('$$ || :'office_a' || $$', '00000000-0000-0000-0000-00000000000c', 'falso')$$, 'escrever em nome de outra pessoa');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c', 'c@teste.dev');
+select pg_temp.expect_count('select * from public.team_messages', 2, 'colega lê a conversa');
+update public.team_messages set body = 'alterado' where body = 'Bom dia, equipe!';
+select pg_temp.expect_count($$select * from public.team_messages where body = 'alterado'$$, 0, 'colega não edita mensagem alheia');
+insert into public.chat_reads (office_id) values (:'office_a');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'b@teste.dev');
+select pg_temp.expect_count('select * from public.team_messages', 0, 'outro escritório não lê a conversa');
+select pg_temp.expect_count('select * from public.chat_reads', 0, 'leituras são pessoais');
+select pg_temp.expect_error($$insert into public.team_messages (office_id, body) values ('$$ || :'office_a' || $$', 'intruso')$$, 'escrever na conversa de outro escritório');
+reset role;
+
 -- 9) Apagar um escritório (painel do Supabase) funciona em cascata
 delete from public.offices where slug = 'escritorio-b';
 do $$ begin if exists (select 1 from public.office_members where office_id not in (select id from public.offices)) then raise exception 'FALHA: cascata'; end if; end $$;

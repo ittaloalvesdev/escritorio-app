@@ -1,5 +1,6 @@
 "use client";
 
+import { usePeople } from "@/components/shell/office-context";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -83,6 +84,7 @@ export function TaskBoard({ officeId, officeSlug, tasks, cases, members, canWrit
   const [mobileCol, setMobileCol] = useState<TaskStatus>("a_fazer");
   const [dialog, setDialog] = useState<{ open: boolean; task: TaskItem | null; status: TaskStatus }>({ open: false, task: null, status: "a_fazer" });
   const [quick, setQuick] = useState("");
+  const people = usePeople();
   const visible = mine ? tasks.filter((t) => t.assignee_id === meId) : tasks;
 
   async function move(t: TaskItem, status: TaskStatus) {
@@ -176,7 +178,7 @@ export function TaskBoard({ officeId, officeSlug, tasks, cases, members, canWrit
                           <Flag className="size-3.5" aria-hidden />{PRIORITY_LABEL[t.priority]}
                         </span>
                       ) : null}
-                      {t.assignee_name ? <span className="ml-auto flex items-center gap-1.5"><Avatar name={t.assignee_name} size={20} />{t.assignee_name.split(" ")[0]}</span> : null}
+                      {t.assignee_name ? <span className="ml-auto flex items-center gap-1.5"><Avatar name={t.assignee_name} src={people.find((x) => x.id === t.assignee_id)?.avatarUrl} size={20} />{t.assignee_name.split(" ")[0]}</span> : null}
                     </div>
                     {canWrite && t.status !== "feita" ? (
                       <button type="button" onClick={() => move(t, COLS[ci + 1])} className="w-fit text-[12px] font-medium text-accent-text hover:underline md:hidden">
