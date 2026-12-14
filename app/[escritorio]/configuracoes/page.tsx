@@ -9,6 +9,7 @@ import type { OfficeRole } from "@/lib/supabase/types";
 import { AppearanceSettings } from "@/components/dashboard/appearance-settings";
 import { OfficeSettings } from "@/components/setup/office-settings";
 import { HolidaysManager } from "@/components/setup/holidays-manager";
+import { BackupPanel } from "@/components/backup/backup-panel";
 import { officeHolidays } from "@/lib/data/options";
 
 export const metadata: Metadata = { title: "Configurações" };
@@ -21,6 +22,7 @@ export default async function Settings({ params }: { params: Promise<{ escritori
 
   let manage: React.ReactNode = null;
   let holidaysBlock: React.ReactNode = null;
+  let backupBlock: React.ReactNode = null;
   if (canManage) {
     holidaysBlock = (
       <section className="flex flex-col gap-3">
@@ -30,14 +32,25 @@ export default async function Settings({ params }: { params: Promise<{ escritori
         </div>
       </section>
     );
+    backupBlock = (
+      <section id="backup" className="flex scroll-mt-20 flex-col gap-3">
+        <h2 className="px-1 text-[17px] font-semibold">Backup</h2>
+        <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:p-6">
+          <BackupPanel officeId={ctx.office.id} officeSlug={ctx.office.slug} officeName={ctx.office.name} lastBackup={(ctx.row as { last_backup_at?: string | null }).last_backup_at ?? null} />
+        </div>
+      </section>
+    );
     const [{ data: catalog }, { data: members }, { data: invites }] = await Promise.all([
       supabase.from("practice_area_catalog").select("key, label").order("sort"),
       supabase.from("office_members").select("user_id, role, profiles!office_members_profile_fk(full_name)").eq("office_id", ctx.row.id).eq("active", true),
       supabase.from("invitations").select("id, email, role, expires_at, accepted_at").eq("office_id", ctx.row.id).order("created_at", { ascending: false }),
     ]);
+    const lhPath = (ctx.row as { letterhead_path?: string | null }).letterhead_path;
+    const letterheadUrl = lhPath ? (await supabase.storage.from("office-assets").createSignedUrl(lhPath, 3600)).data?.signedUrl ?? null : null;
     manage = (
       <OfficeSettings
         office={ctx.row}
+        letterheadUrl={letterheadUrl}
         logoUrl={ctx.office.logoUrl}
         logoDarkUrl={ctx.office.logoDarkUrl}
         catalog={catalog ?? []}
@@ -69,6 +82,7 @@ export default async function Settings({ params }: { params: Promise<{ escritori
       )}
 
       {holidaysBlock}
+      {backupBlock}
 
       <Link href={`/${ctx.office.slug}/configuracoes/sistema-de-design`} className="flex items-center justify-between rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 transition-colors hover:bg-surface-2 sm:px-6">
         <span>

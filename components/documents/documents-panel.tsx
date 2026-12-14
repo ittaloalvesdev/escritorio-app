@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Download, Eye, FileArchive, FileAudio, FileImage, FileSpreadsheet, FileText, FileUp, FolderOpen, Loader2, Trash2 } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { deleteDocument, documentUrl, registerDocument } from "@/modules/documents/actions";
+import { downloadAs } from "@/lib/utils/download";
 import { formatBytes, relativeTime } from "@/lib/utils/format";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/feedback/empty-state";
@@ -108,7 +109,7 @@ export function DocumentsPanel({
       tab?.close();
       return toast.error(r.ok ? "Não foi possível abrir." : r.error ?? "Não foi possível abrir.");
     }
-    if (download) window.location.href = r.data.url;
+    if (download) await downloadAs(r.data.url, doc.name);
     else if (tab) tab.location.href = r.data.url;
     else window.location.href = r.data.url;
   }

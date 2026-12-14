@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight, Mail, MessageCircle, Pencil, Phone, Plus, Scale } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getOffice } from "@/lib/tenant/server";
+import { getMe, getOffice } from "@/lib/tenant/server";
+import { officeLawyers } from "@/lib/data/options";
+import { GenerateDocButton } from "@/components/docs/generate-button";
 import { STATUS_LABEL, canDelete, canWrite, statusTone, type CaseStatus, type ClientRow } from "@/lib/supabase/types";
 import { formatPhone } from "@/lib/utils/br";
 import { formatCEP, formatCNJ, formatDate, formatDocument, relativeTime } from "@/lib/utils/format";
@@ -36,9 +38,11 @@ export default async function ClientPage({ params, searchParams }: { params: P; 
   const { data: c } = await supabase.from("clients").select("*").eq("id", id).eq("office_id", ctx.office.id).is("deleted_at", null).maybeSingle<ClientRow>();
   if (!c) notFound();
 
-  const [{ data: cases }, { data: docs }] = await Promise.all([
+  const [{ data: cases }, { data: docs }, lawyers, session] = await Promise.all([
     supabase.from("cases").select("id, title, number, status, updated_at").eq("client_id", id).is("deleted_at", null).order("updated_at", { ascending: false }),
     supabase.from("documents").select("id, name, size_bytes, mime_type, created_at, case:cases(id, title)").eq("client_id", id).is("deleted_at", null).order("created_at", { ascending: false }),
+    officeLawyers(ctx.office.id),
+    getMe(),
   ]);
 
   const base = `/${ctx.office.slug}/clientes/${id}`;
@@ -76,6 +80,9 @@ export default async function ClientPage({ params, searchParams }: { params: P; 
                 success="Cliente excluído"
                 redirectTo={`/${ctx.office.slug}/clientes`}
               />
+            ) : null}
+            {writable && session ? (
+              <GenerateDocButton officeId={ctx.office.id} clients={[{ value: c.id, label: c.name }]} cases={(cases ?? []).map((k) => ({ value: k.id, label: k.title }))} lawyers={lawyers} meId={session.me.id} preset={{ template: "procuracao", clientId: c.id }} />
             ) : null}
             {writable ? <Link href={`${base}/editar`} className={buttonVariants({ variant: "secondary" })}><Pencil />Editar</Link> : null}
             {writable ? <Link href={`/${ctx.office.slug}/processos/novo?cliente=${c.id}`} className={buttonVariants()}><Plus />Novo processo</Link> : null}

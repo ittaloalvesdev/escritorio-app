@@ -20,7 +20,7 @@ export default async function OfficeLayout({ children, params }: { children: Rea
   const ctx = await getOffice(escritorio);
   // Escritório inexistente e escritório de outra pessoa dão a mesma resposta.
   if (!ctx) notFound();
-  const [offices, alerts] = await Promise.all([getMyOffices(), officeAlerts(ctx.office.id, ctx.office.slug, ctx.row.deadline_reminder_days)]);
+  const [offices, alerts] = await Promise.all([getMyOffices(), officeAlerts(ctx.office.id, ctx.office.slug, ctx.row.deadline_reminder_days, { manager: ctx.office.role === "titular" || ctx.office.role === "administrador", last: (ctx.row as { last_backup_at?: string | null }).last_backup_at ?? null })]);
 
   return (
     <div data-office={ctx.office.theme} className="min-h-dvh bg-bg text-text">

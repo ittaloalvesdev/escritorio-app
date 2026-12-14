@@ -43,3 +43,13 @@ export async function officeHolidays(officeId: string) {
   const { data } = await supabase.from("office_holidays").select("id, date, name").eq("office_id", officeId).order("date");
   return data ?? [];
 }
+
+/** Advogados(as) inscritos(as) do escritório, para assinar documentos. */
+export async function officeLawyers(officeId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase.from("office_members").select("user_id, profiles!office_members_profile_fk(full_name, oab_number, oab_uf, oab_status)").eq("office_id", officeId).eq("active", true);
+  return (data ?? []).flatMap((m) => {
+    const p = (m as unknown as { profiles: { full_name: string | null; oab_number: string | null; oab_uf: string | null; oab_status: string | null } | null }).profiles;
+    return p?.oab_number && p.oab_status === "inscrito" ? [{ value: m.user_id as string, label: `${p.full_name ?? "Sem nome"} · OAB/${p.oab_uf} ${p.oab_number}` }] : [];
+  });
+}

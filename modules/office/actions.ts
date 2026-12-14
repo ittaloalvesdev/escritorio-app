@@ -129,13 +129,13 @@ export async function saveOffice(input: unknown): Promise<ActionResult<{ id: str
 // ---------- Passo 5: logotipo ---------------------------------------
 export async function setOfficeLogo(input: unknown): Promise<ActionResult> {
   const p = z
-    .object({ officeId: z.string().uuid(), kind: z.enum(["light", "dark"]), path: z.string().nullable() })
+    .object({ officeId: z.string().uuid(), kind: z.enum(["light", "dark", "letterhead"]), path: z.string().nullable() })
     .safeParse(input);
   if (!p.success) return { ok: false, error: "Dados inválidos." };
   const { officeId, kind, path } = p.data;
   if (path && !path.startsWith(`${officeId}/`)) return { ok: false, error: "Arquivo fora da pasta do escritório." };
   const { supabase } = await session();
-  const col = kind === "light" ? "logo_path" : "logo_dark_path";
+  const col = kind === "light" ? "logo_path" : kind === "dark" ? "logo_dark_path" : "letterhead_path";
   const { data: before } = await supabase.from("offices").select(col).eq("id", officeId).single();
   const { data, error } = await supabase.from("offices").update({ [col]: path }).eq("id", officeId).select("slug").single();
   if (error || !data) return { ok: false, error: dbError(error?.message ?? "") };

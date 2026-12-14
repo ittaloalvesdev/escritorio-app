@@ -24,7 +24,7 @@ export function LogoUploader({
   dark,
 }: {
   officeId: string;
-  kind: "light" | "dark";
+  kind: "light" | "dark" | "letterhead";
   label: string;
   hint: string;
   initialUrl?: string | null;
@@ -35,7 +35,8 @@ export function LogoUploader({
   const [busy, setBusy] = useState(false);
 
   async function upload(file: File) {
-    if (!TYPES.includes(file.type)) return toast.error("Use PNG, JPG, WEBP ou SVG.");
+    const types = kind === "letterhead" ? ["image/png", "image/jpeg"] : TYPES;
+    if (!types.includes(file.type)) return toast.error(kind === "letterhead" ? "Use uma imagem PNG ou JPG da página inteira." : "Use PNG, JPG, WEBP ou SVG.");
     if (file.size > MAX) return toast.error("O arquivo passa de 2 MB.");
     setBusy(true);
     try {
@@ -46,7 +47,7 @@ export function LogoUploader({
       const res = await setOfficeLogo({ officeId, kind, path });
       if (!res.ok) throw new Error(res.error);
       setPreview(URL.createObjectURL(file));
-      toast.success("Logotipo salvo");
+      toast.success(kind === "letterhead" ? "Papel timbrado salvo" : "Logotipo salvo");
     } catch (e) {
       toast.error(e instanceof Error && e.message ? e.message : "Não foi possível enviar o arquivo.");
     } finally {
@@ -60,7 +61,7 @@ export function LogoUploader({
     setBusy(false);
     if (res.ok) {
       setPreview(null);
-      toast.success("Logotipo removido");
+      toast.success(kind === "letterhead" ? "Papel timbrado removido" : "Logotipo removido");
     } else toast.error(res.error ?? "Não foi possível remover.");
   }
 
@@ -78,7 +79,7 @@ export function LogoUploader({
           if (f) void upload(f);
         }}
         className={cn(
-          "grid h-36 place-items-center rounded-[var(--radius-card)] border border-dashed border-line transition-colors hover:border-accent",
+          kind === "letterhead" ? "grid h-56 place-items-center" : "grid h-36 place-items-center rounded-[var(--radius-card)] border border-dashed border-line transition-colors hover:border-accent",
           dark ? "bg-[#1c1c1e]" : "bg-surface",
           busy && "opacity-60",
         )}
@@ -86,7 +87,7 @@ export function LogoUploader({
       >
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview} alt="" className="max-h-24 max-w-[80%] object-contain" />
+          <img src={preview} alt="" className={kind === "letterhead" ? "max-h-48 border border-line object-contain shadow-sm" : "max-h-24 max-w-[80%] object-contain"} />
         ) : (
           <span className={cn("flex flex-col items-center gap-2 text-[13px]", dark ? "text-[#a1a1a6]" : "text-text-2")}>
             <ImagePlus className="size-6" strokeWidth={1.5} aria-hidden />
@@ -105,7 +106,7 @@ export function LogoUploader({
       <input
         ref={input}
         type="file"
-        accept={TYPES.join(",")}
+        accept={(kind === "letterhead" ? ["image/png", "image/jpeg"] : TYPES).join(",")}
         className="sr-only"
         tabIndex={-1}
         onChange={(e) => {

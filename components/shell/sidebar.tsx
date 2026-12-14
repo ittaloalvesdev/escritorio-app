@@ -6,7 +6,7 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { GROUP_LABELS, MODULES, isAvailable, moduleHref, type ModuleDef } from "@/lib/navigation/modules";
 import { cn } from "@/lib/utils/cn";
 import { Tooltip } from "@/components/ui/tooltip";
-import { OfficeLogo, OfficeName } from "./office-brand";
+import { OfficeLockup } from "./office-brand";
 import { useOffice } from "./office-context";
 
 const GROUPS: ModuleDef["group"][] = ["principal", "rotina", "gestao", "mais"];
@@ -23,10 +23,9 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         collapsed ? "w-[72px]" : "w-[256px]",
       )}
     >
-      <div className={cn("flex h-16 items-center gap-3 px-4", collapsed && "justify-center px-0")}>
+      <div className={cn("flex h-16 items-center gap-3 px-5", collapsed && "justify-center px-0")}>
         <Link href={`/${office.slug}`} className="flex min-w-0 items-center gap-3 rounded-lg" aria-label={`${office.name}: visão geral`}>
-          <OfficeLogo office={office} size={30} />
-          <OfficeName office={office} compact={collapsed} />
+          <OfficeLockup office={office} collapsed={collapsed} />
         </Link>
       </div>
 

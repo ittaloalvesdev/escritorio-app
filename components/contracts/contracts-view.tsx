@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileSignature, Pencil, Plus, Trash2 } from "lucide-react";
+import { FilePen, FileSignature, Pencil, Plus, Trash2 } from "lucide-react";
+import { DocumentGenerator, type GenPreset } from "@/components/docs/document-generator";
 import type { ContractStatus, FeeType } from "@/lib/supabase/types";
 import { CONTRACT_STATUS_LABEL, FEE_LABEL } from "@/lib/supabase/types";
 import { formatDate, formatMoney, maskMoney, parseMoney } from "@/lib/utils/format";
@@ -92,16 +93,20 @@ function ContractDialog({ open, onOpenChange, officeId, item, clients, cases }: 
   );
 }
 
-export function ContractsView({ officeId, officeSlug, items, clients, cases, canEdit }: { officeId: string; officeSlug: string; items: ContractItem[]; clients: Opt[]; cases: Opt[]; canEdit: boolean }) {
+export function ContractsView({ officeId, officeSlug, items, clients, cases, canEdit, canGenerate, lawyers, meId }: { officeId: string; officeSlug: string; items: ContractItem[]; clients: Opt[]; cases: Opt[]; canEdit: boolean; canGenerate: boolean; lawyers: Opt[]; meId: string }) {
+  const [gen, setGen] = useState<{ open: boolean; preset?: GenPreset }>({ open: false });
   const router = useRouter();
   const [dialog, setDialog] = useState<{ open: boolean; item: ContractItem | null }>({ open: false, item: null });
   const [removing, setRemoving] = useState<ContractItem | null>(null);
   return (
     <div className="flex flex-col gap-4">
-      {canEdit ? <div className="flex justify-end"><Button onClick={() => setDialog({ open: true, item: null })}><Plus />Novo contrato</Button></div> : null}
+      <div className="flex flex-wrap justify-end gap-2">
+        {canGenerate ? <Button variant="secondary" onClick={() => setGen({ open: true })}><FilePen />Gerar documento</Button> : null}
+        {canEdit ? <Button onClick={() => setDialog({ open: true, item: null })}><Plus />Novo contrato</Button> : null}
+      </div>
       {items.length === 0 ? (
         <div className="rounded-[var(--radius-card)] border border-line bg-surface">
-          <EmptyState icon={FileSignature} title="Nenhum contrato" description="Cadastre o contrato de honorários e lance as parcelas no financeiro de uma vez." />
+          <EmptyState icon={FileSignature} title="Nenhum contrato" description="Cadastre o contrato de honorários e lance as parcelas no financeiro de uma vez. Depois, gere o contrato no timbrado com um clique." />
         </div>
       ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
@@ -119,16 +124,18 @@ export function ContractsView({ officeId, officeSlug, items, clients, cases, can
                 {c.received || c.open ? <p className="text-[12px] text-text-2">Recebido {formatMoney(c.received)}{c.open ? ` · a receber ${formatMoney(c.open)}` : ""}</p> : null}
               </div>
               <Badge tone={c.status === "ativo" ? "success" : "neutral"}>{CONTRACT_STATUS_LABEL[c.status]}</Badge>
-              {canEdit ? (
+              {canEdit || canGenerate ? (
                 <span className="flex">
-                  <Button variant="ghost" size="icon" aria-label="Editar" onClick={() => setDialog({ open: true, item: c })}><Pencil /></Button>
-                  <Button variant="ghost" size="icon" aria-label="Excluir" className="hover:text-critical" onClick={() => setRemoving(c)}><Trash2 /></Button>
+                  {canGenerate ? <Button variant="ghost" size="icon" aria-label="Gerar contrato no timbrado" onClick={() => setGen({ open: true, preset: { template: "contrato", clientId: c.client_id, caseId: c.case_id, contractId: c.id } })}><FilePen /></Button> : null}
+                  {canEdit ? <Button variant="ghost" size="icon" aria-label="Editar" onClick={() => setDialog({ open: true, item: c })}><Pencil /></Button> : null}
+                  {canEdit ? <Button variant="ghost" size="icon" aria-label="Excluir" className="hover:text-critical" onClick={() => setRemoving(c)}><Trash2 /></Button> : null}
                 </span>
               ) : null}
             </li>
           ))}
         </ul>
       )}
+      <DocumentGenerator open={gen.open} onOpenChange={(o) => setGen((g) => ({ ...g, open: o }))} officeId={officeId} clients={clients} cases={cases} lawyers={lawyers} defaultLawyer={lawyers.some((l) => l.value === meId) ? meId : undefined} preset={gen.preset} />
       <ContractDialog open={dialog.open} onOpenChange={(o) => setDialog((d) => ({ ...d, open: o }))} officeId={officeId} item={dialog.item} clients={clients} cases={cases} />
       <ConfirmDialog open={!!removing} onOpenChange={(o) => !o && setRemoving(null)} title="Excluir este contrato?" description="As parcelas ainda não recebidas também saem do financeiro. As já recebidas continuam." confirmLabel="Excluir" destructive
         onConfirm={async () => { if (!removing) return; const r = await deleteContract({ id: removing.id }); if (!r.ok) return void toast.error(r.error ?? "Não foi possível excluir."); toast.success("Contrato excluído"); router.refresh(); }} />

@@ -34,6 +34,7 @@ function Section({ title, description, children }: { title: string; description?
 export function OfficeSettings({
   office,
   logoUrl,
+  letterheadUrl,
   logoDarkUrl,
   catalog,
   members,
@@ -42,6 +43,7 @@ export function OfficeSettings({
 }: {
   office: OfficeRow;
   logoUrl: string | null;
+  letterheadUrl?: string | null;
   logoDarkUrl: string | null;
   catalog: { key: string; label: string }[];
   members: Member[];
@@ -92,6 +94,12 @@ export function OfficeSettings({
         <div className="grid gap-5 sm:grid-cols-2">
           <LogoUploader officeId={office.id} kind="light" label="Versão principal" hint="Para fundo claro." initialUrl={logoUrl} />
           <LogoUploader officeId={office.id} kind="dark" label="Versão para fundo escuro" hint="Opcional." initialUrl={office.logo_dark_path ? logoDarkUrl : null} dark />
+        </div>
+      </Section>
+
+      <Section title="Papel timbrado" description="Usado nos contratos, procurações e declarações gerados pelo sistema. Envie a imagem da página A4 inteira (PNG ou JPG, em pé), com o cabeçalho e o rodapé do escritório.">
+        <div className="max-w-xs">
+          <LogoUploader officeId={office.id} kind="letterhead" label="Página timbrada" hint={letterheadUrl ? "Personalizado." : "Sem imagem própria: usamos o padrão do escritório, se houver."} initialUrl={letterheadUrl} />
         </div>
       </Section>
 

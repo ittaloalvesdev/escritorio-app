@@ -57,7 +57,7 @@ export default async function CasesPage({ params, searchParams }: { params: Prom
       <PageHeader
         title="Processos"
         subtitle={count ? `${count} ${count === 1 ? "processo" : "processos"}${status !== "todos" ? ` ${FILTERS.find((f) => f.value === status)?.label.toLowerCase()}` : ""}` : undefined}
-        actions={writable ? <><SyncOfficeButton officeId={ctx.office.id} /><Link href={`${base}/novo`} className={buttonVariants()}><Plus />Novo processo</Link></> : null}
+        actions={writable ? <><Link href={`${base}/importar`} className={buttonVariants({ variant: "secondary" })}>Importar pela OAB</Link><SyncOfficeButton officeId={ctx.office.id} /><Link href={`${base}/novo`} className={buttonVariants()}><Plus />Novo processo</Link></> : null}
       />
       <ListToolbar placeholder="Buscar por nome, número ou parte contrária" filterKey="status" filters={FILTERS} />
 

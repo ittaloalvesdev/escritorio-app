@@ -101,3 +101,9 @@ Etapa 3: Clientes, Processos e Documentos.
 - **Relatórios**: indicadores do ano, impressão em PDF e exportação CSV (`/api/relatorios/<tipo>`, com BOM e `;` para o Excel).
 - **Assistente IA**: fica desativado até existir `ANTHROPIC_API_KEY` nas variáveis de ambiente da Vercel. Opcional: `ANTHROPIC_MODEL`.
 - **DataJud (CNJ)**: busca os andamentos dos processos públicos pelo número CNJ, sem duplicar. A chave pública do CNJ já vem embutida. Se o CNJ trocar a chave, defina `DATAJUD_API_KEY` na Vercel com a chave nova da wiki do DataJud.
+
+## Documentos, backup e importação
+
+- **Documentos no timbrado** (Contratos, ficha do cliente): contrato de honorários, procuração e declaração de hipossuficiência, preenchidos com o cadastro e gerados em PDF e Word. Os arquivos ficam salvos nos documentos do cliente. O timbrado é a imagem enviada em Configurações → Papel timbrado. Sem ela, os escritórios `jossylene-alves-advocacia` e `ittalo-alves-advocacia` usam o timbrado embutido em `lib/docs/builtin-letterheads.ts`.
+- **Backup** (Configurações → Backup): arquivo .zip gerado no navegador, com planilhas CSV, um JSON completo e os arquivos dos documentos. O sino avisa quando o último backup tem mais de 7 dias.
+- **Importar pela OAB** (Processos): usa a API pública do DJEN (comunicaapi.pje.jus.br), que só atende IPs do Brasil. Por isso as funções rodam em `gru1` (`vercel.json`).

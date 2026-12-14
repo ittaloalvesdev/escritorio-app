@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, Building2, CalendarDays, Check, CircleHelp, Clock, LogOut, Monitor, Moon, Plus, Search, Settings2, Sun } from "lucide-react";
+import { Bell, Building2, CalendarDays, HardDriveDownload, Check, CircleHelp, Clock, LogOut, Monitor, Moon, Plus, Search, Settings2, Sun } from "lucide-react";
 import { MODULES, isAvailable, moduleHref } from "@/lib/navigation/modules";
 import { canEditFinance } from "@/lib/supabase/types";
 import { useTheme, type ThemeMode } from "@/components/theme/theme-provider";
@@ -108,7 +108,7 @@ export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
               {alerts.map((a) => (
                 <li key={a.id}>
                   <Link href={a.href} className="flex items-start gap-3 px-4 py-2.5 hover:bg-surface-2">
-                    {a.kind === "prazo" ? <Clock className={`mt-0.5 size-4 shrink-0 ${a.urgent ? "text-critical" : "text-warning"}`} /> : <CalendarDays className="mt-0.5 size-4 shrink-0 text-accent-text" />}
+                    {a.kind === "prazo" ? <Clock className={`mt-0.5 size-4 shrink-0 ${a.urgent ? "text-critical" : "text-warning"}`} /> : a.kind === "backup" ? <HardDriveDownload className="mt-0.5 size-4 shrink-0 text-warning" /> : <CalendarDays className="mt-0.5 size-4 shrink-0 text-accent-text" />}
                     <span className="min-w-0">
                       <span className="block truncate text-[14px]">{a.title}</span>
                       <span className={`text-[12px] ${a.urgent ? "font-medium text-critical" : "text-text-2"}`}>{a.when}</span>

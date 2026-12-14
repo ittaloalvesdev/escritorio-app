@@ -2,10 +2,10 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { localDate } from "@/lib/utils/ics";
 
-export type Alert = { id: string; kind: "prazo" | "compromisso"; title: string; when: string; href: string; urgent: boolean };
+export type Alert = { id: string; kind: "prazo" | "compromisso" | "backup"; title: string; when: string; href: string; urgent: boolean };
 
 /** Avisos do sino: prazos vencidos ou perto de vencer e compromissos de hoje e amanhã. */
-export async function officeAlerts(officeId: string, slug: string, reminderDays: number): Promise<Alert[]> {
+export async function officeAlerts(officeId: string, slug: string, reminderDays: number, backup?: { manager: boolean; last: string | null }): Promise<Alert[]> {
   const supabase = await createClient();
   const today = localDate(new Date());
   const limit = new Date(Date.now() + Math.max(reminderDays, 1) * 86400000);
@@ -16,7 +16,12 @@ export async function officeAlerts(officeId: string, slug: string, reminderDays:
       .gte("starts_at", new Date(Date.now() - 3 * 3600000).toISOString()).lte("starts_at", new Date(Date.now() + 36 * 3600000).toISOString())
       .order("starts_at").limit(10),
   ]);
+  const out: Alert[] = [];
+  if (backup?.manager && (!backup.last || Date.now() - new Date(backup.last).getTime() > 7 * 86400000)) {
+    out.push({ id: "backup", kind: "backup", title: "Fazer o backup semanal", when: backup.last ? `Último em ${new Date(backup.last).toLocaleDateString("pt-BR", { timeZone: "America/Fortaleza" })}` : "Nenhum backup feito ainda", href: `/${slug}/configuracoes#backup`, urgent: false });
+  }
   return [
+    ...out,
     ...(deadlines ?? []).map((d) => ({
       id: `p-${d.id}`,
       kind: "prazo" as const,

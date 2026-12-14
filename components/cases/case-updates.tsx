@@ -70,9 +70,11 @@ export function CaseUpdates({ officeId, caseId, updates, canWrite, canDelete, ha
                 <div className="min-w-0 flex-1">
                   <p className="text-[13px] font-medium text-text-2">
                     {formatDate(u.happened_on, { day: "2-digit", month: "long", year: "numeric" })}
-                    {u.source === "datajud" ? " · DataJud" : u.author ? ` · ${u.author}` : ""}
+                    {u.source === "datajud" ? " · DataJud" : u.source === "djen" ? " · Publicação no DJEN" : u.author ? ` · ${u.author}` : ""}
                   </p>
-                  <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed">{u.description}</p>
+                  {u.source === "djen" ? (
+                    <details className="mt-1 text-[15px] leading-relaxed"><summary className="cursor-pointer">{u.description.split("\n")[0]}</summary><p className="mt-2 whitespace-pre-line text-[14px] text-text-2">{u.description.split("\n").slice(1).join("\n")}</p></details>
+                  ) : <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed">{u.description}</p>}
                 </div>
                 {canDelete ? (
                   <Button
