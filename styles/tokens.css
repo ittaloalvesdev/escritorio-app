@@ -1,0 +1,181 @@
+/*
+ * Tokens de cor por escritório.
+ * data-theme="light|dark" fica no <html>; data-office no <html> e no contêiner
+ * do escritório (para o primeiro desenho já sair com as cores certas).
+ * Os nomes são os mesmos em todos os temas; só os valores mudam.
+ */
+
+:root,
+[data-office="padrao"] {
+  --bg: #f5f5f7;
+  --sidebar: #ececef;
+  --bar: rgb(255 255 255 / 0.8);
+  --surface: #ffffff;
+  --surface-2: #f5f5f7;
+  --field: #f0f0f3;
+  --line: #e3e3e8;
+  --text: #1d1d1f;
+  --text-2: #6e6e73;
+  --accent: #0071e3;
+  --accent-deep: #0058b0;
+  --on-accent: #ffffff;
+  --accent-soft: #e8f1fc;
+  --accent-text: #0060c0;
+  --critical: #d70015;
+  --critical-soft: #fde8ea;
+  --on-critical: #ffffff;
+  --warning: #9a5b00;
+  --warning-soft: #fbf1df;
+  --success: #1a7f37;
+  --success-soft: #e6f4ea;
+  --overlay: rgb(0 0 0 / 0.28);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.08);
+  --font-brand: var(--font-ui);
+  --brand-tracking: 0;
+  color-scheme: light;
+}
+
+[data-theme="dark"],
+[data-theme="dark"] [data-office="padrao"],
+[data-theme="dark"][data-office="padrao"] {
+  --bg: #1c1c1e;
+  --sidebar: #232326;
+  --bar: rgb(31 31 34 / 0.8);
+  --surface: #2a2a2d;
+  --surface-2: #232326;
+  --field: #333337;
+  --line: #3a3a3e;
+  --text: #f5f5f7;
+  --text-2: #a1a1a6;
+  --accent: #2997ff;
+  --accent-deep: #0a84ff;
+  --on-accent: #ffffff;
+  --accent-soft: #1d3349;
+  --accent-text: #6cb6ff;
+  --critical: #ff6961;
+  --critical-soft: #3d2522;
+  --on-critical: #1c1c1e;
+  --warning: #f0b35a;
+  --warning-soft: #3b3020;
+  --success: #5bd17a;
+  --success-soft: #1f3324;
+  --overlay: rgb(0 0 0 / 0.5);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.4);
+  color-scheme: dark;
+}
+
+/* Ardósia — usado por Jossylene Alves (azul-ardósia #2B3E51, cinza #D4D8DC) */
+[data-office="ardosia"] {
+  --bg: #f5f6f7;
+  --sidebar: #eceef0;
+  --bar: rgb(255 255 255 / 0.82);
+  --surface: #ffffff;
+  --surface-2: #f5f6f7;
+  --field: #f0f2f4;
+  --line: #e1e4e8;
+  --text: #1d1d1f;
+  --text-2: #5c6670;
+  --accent: #2b3e51;
+  --accent-deep: #1d3145;
+  --on-accent: #ffffff;
+  --accent-soft: #e3e8ed;
+  --accent-text: #2b3e51;
+  --critical: #c0392b;
+  --critical-soft: #fbe9e7;
+  --on-critical: #ffffff;
+  --warning: #9a5b00;
+  --warning-soft: #fbf1df;
+  --success: #2e7d4f;
+  --success-soft: #e6f2ea;
+  --overlay: rgb(16 24 32 / 0.3);
+  --shadow: 0 1px 2px rgb(16 24 32 / 0.05), 0 8px 24px rgb(16 24 32 / 0.09);
+  --font-brand: "Josefin Sans", var(--font-ui);
+  --brand-tracking: 0.28em;
+  color-scheme: light;
+}
+
+[data-theme="dark"] [data-office="ardosia"],
+[data-theme="dark"][data-office="ardosia"] {
+  --bg: #1c1c1e;
+  --sidebar: #232326;
+  --bar: rgb(31 31 34 / 0.82);
+  --surface: #2a2a2d;
+  --surface-2: #232326;
+  --field: #333337;
+  --line: #3a3a3e;
+  --text: #f5f5f7;
+  --text-2: #a1a1a6;
+  --accent: #9fb3c8;
+  --accent-deep: #b8c8d8;
+  --on-accent: #16202b;
+  --accent-soft: #2f3a46;
+  --accent-text: #c9d6e3;
+  --critical: #ff7a6e;
+  --critical-soft: #3d2522;
+  --on-critical: #1c1c1e;
+  --warning: #f0b35a;
+  --warning-soft: #3b3020;
+  --success: #6fcf97;
+  --success-soft: #1f3324;
+  --overlay: rgb(0 0 0 / 0.5);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.4);
+  color-scheme: dark;
+}
+
+/* Marinho e bege — usado por Ittalo Alves (marinho #092052, bege #F8F0E5, sinal #B3261E) */
+[data-office="marinho"] {
+  --bg: #f8f0e5;
+  --sidebar: #f1e6d6;
+  --bar: rgb(251 246 239 / 0.85);
+  --surface: #ffffff;
+  --surface-2: #fbf6ef;
+  --field: #f3eadc;
+  --line: #e6d9c4;
+  --text: #092052;
+  --text-2: #4e5470;
+  --accent: #092052;
+  --accent-deep: #061639;
+  --on-accent: #f8f0e5;
+  --accent-soft: #e7eaf3;
+  --accent-text: #092052;
+  --critical: #b3261e;
+  --critical-soft: #f8e4e1;
+  --on-critical: #ffffff;
+  --warning: #8a5300;
+  --warning-soft: #f6e9d2;
+  --success: #2e6b3f;
+  --success-soft: #e5efe3;
+  --overlay: rgb(9 32 82 / 0.28);
+  --shadow: 0 1px 2px rgb(9 32 82 / 0.05), 0 8px 24px rgb(9 32 82 / 0.1);
+  --font-brand: "Cormorant Garamond", Georgia, serif;
+  --brand-tracking: 0;
+  color-scheme: light;
+}
+
+[data-theme="dark"] [data-office="marinho"],
+[data-theme="dark"][data-office="marinho"] {
+  --bg: #0b1426;
+  --sidebar: #0e182e;
+  --bar: rgb(13 23 41 / 0.85);
+  --surface: #13203a;
+  --surface-2: #0f1a31;
+  --field: #1a2945;
+  --line: #24324f;
+  --text: #f8f0e5;
+  --text-2: #a9b0c8;
+  --accent: #9db0e8;
+  --accent-deep: #b6c5ef;
+  --on-accent: #0b1426;
+  --accent-soft: #1f2e52;
+  --accent-text: #c9d4f2;
+  --critical: #f26b5b;
+  --critical-soft: #3a1e24;
+  --on-critical: #0b1426;
+  --warning: #e9b866;
+  --warning-soft: #33291c;
+  --success: #7fcf9a;
+  --success-soft: #18302a;
+  --overlay: rgb(0 0 0 / 0.5);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+}

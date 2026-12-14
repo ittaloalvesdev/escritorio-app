@@ -1,0 +1,69 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { ChevronRight } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import { getOffice } from "@/lib/tenant/server";
+import type { OfficeRole } from "@/lib/supabase/types";
+import { AppearanceSettings } from "@/components/dashboard/appearance-settings";
+import { OfficeSettings } from "@/components/setup/office-settings";
+
+export const metadata: Metadata = { title: "Configurações" };
+
+export default async function Settings({ params }: { params: Promise<{ escritorio: string }> }) {
+  const ctx = await getOffice((await params).escritorio);
+  if (!ctx) notFound();
+  const canManage = ctx.office.role === "titular" || ctx.office.role === "administrador";
+  const supabase = await createClient();
+
+  let manage: React.ReactNode = null;
+  if (canManage) {
+    const [{ data: catalog }, { data: members }, { data: invites }] = await Promise.all([
+      supabase.from("practice_area_catalog").select("key, label").order("sort"),
+      supabase.from("office_members").select("user_id, role, profiles!office_members_profile_fk(full_name)").eq("office_id", ctx.row.id).eq("active", true),
+      supabase.from("invitations").select("id, email, role, expires_at, accepted_at").eq("office_id", ctx.row.id).order("created_at", { ascending: false }),
+    ]);
+    manage = (
+      <OfficeSettings
+        office={ctx.row}
+        logoUrl={ctx.office.logoUrl}
+        logoDarkUrl={ctx.office.logoDarkUrl}
+        catalog={catalog ?? []}
+        members={(members ?? []).map((m) => ({
+          user_id: m.user_id as string,
+          role: m.role as OfficeRole,
+          name: ((m as unknown as { profiles: { full_name: string | null } }).profiles?.full_name) || "Sem nome",
+        }))}
+        invites={(invites ?? []) as never}
+        host={(await headers()).get("host") ?? ""}
+      />
+    );
+  }
+
+  return (
+    <div className="anim-page mx-auto flex w-full max-w-[760px] flex-col gap-10 px-4 py-8 sm:px-6 lg:py-10">
+      <h1 className="text-[28px] font-semibold tracking-[-0.02em] sm:text-[34px]">Configurações</h1>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="px-1 text-[17px] font-semibold">Sua aparência</h2>
+        <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <p className="text-[13px] text-text-2">Automático segue o modo claro ou escuro do seu aparelho. Fica salvo na sua conta.</p>
+          <AppearanceSettings />
+        </div>
+      </section>
+
+      {manage ?? (
+        <p className="px-1 text-[14px] text-text-2">Os dados do escritório só podem ser alterados pelo titular ou por um administrador.</p>
+      )}
+
+      <Link href={`/${ctx.office.slug}/configuracoes/sistema-de-design`} className="flex items-center justify-between rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 transition-colors hover:bg-surface-2 sm:px-6">
+        <span>
+          <span className="block text-[15px] font-medium">Sistema de design</span>
+          <span className="mt-0.5 block text-[13px] text-text-2">Cores, tipografia e componentes deste escritório.</span>
+        </span>
+        <ChevronRight className="size-5 text-text-2" aria-hidden />
+      </Link>
+    </div>
+  );
+}

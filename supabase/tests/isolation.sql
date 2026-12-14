@@ -1,0 +1,134 @@
+-- Testes de isolamento entre escritórios. Cada bloco falha com exceção
+-- se uma regra for quebrada. Rodar: ver supabase/tests/run.sh
+\set ON_ERROR_STOP on
+\pset tuples_only on
+\pset format unaligned
+set client_min_messages = notice;
+
+-- Usuários de teste
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-00000000000a', 'a@teste.dev', '{"full_name":"Ana Titular"}'),
+  ('00000000-0000-0000-0000-00000000000b', 'b@teste.dev', '{"full_name":"Bruno Titular"}'),
+  ('00000000-0000-0000-0000-00000000000c', 'c@teste.dev', '{"full_name":"Carla Convidada"}'),
+  ('00000000-0000-0000-0000-00000000000d', 'd@teste.dev', '{}');
+
+create or replace function pg_temp.as_user(p uuid, p_email text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p, 'email', p_email, 'role', 'authenticated')::text, false);
+  execute 'set role authenticated';
+end $$;
+
+create or replace function pg_temp.expect_error(p_sql text, p_label text) returns void language plpgsql as $$
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    raise notice 'ok (bloqueado): %', p_label;
+    return;
+  end;
+  raise exception 'FALHA: deveria ter sido bloqueado: %', p_label;
+end $$;
+
+create or replace function pg_temp.expect_count(p_sql text, p_n int, p_label text) returns void language plpgsql as $$
+declare v int;
+begin
+  execute 'select count(*) from (' || p_sql || ') q' into v;
+  if v <> p_n then raise exception 'FALHA: % (esperado %, veio %)', p_label, p_n, v; end if;
+  raise notice 'ok: %', p_label;
+end $$;
+
+-- 1) Perfis criados pelo gatilho
+do $$ begin
+  if (select count(*) from public.profiles) <> 4 then raise exception 'FALHA: perfis não criados'; end if;
+  if (select full_name from public.profiles where id = '00000000-0000-0000-0000-00000000000a') <> 'Ana Titular' then raise exception 'FALHA: nome do perfil'; end if;
+end $$;
+
+-- 2) Ana cria o escritório A; Bruno cria o B
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+select public.create_office('Escritório A', 'escritorio-a') as office_a \gset
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'b@teste.dev');
+select public.create_office('Escritório B', 'escritorio-b') as office_b \gset
+reset role;
+
+-- 3) Ana só enxerga o A
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+select pg_temp.expect_count('select * from public.offices', 1, 'Ana vê só 1 escritório');
+select pg_temp.expect_count($$select * from public.offices where slug = 'escritorio-b'$$, 0, 'Ana não vê o escritório B');
+select pg_temp.expect_count($$select * from public.office_members where office_id = '$$ || :'office_b' || $$'$$, 0, 'Ana não vê membros do B');
+select pg_temp.expect_count($$select * from public.profiles$$, 1, 'Ana vê só o próprio perfil');
+select pg_temp.expect_count($$select * from public.audit_log$$, 2, 'Ana vê só a auditoria do A');
+
+-- 4) Ana não altera nem se infiltra no B
+update public.offices set name = 'Invadido' where id = :'office_b';
+reset role;
+do $$ begin if exists (select 1 from public.offices where name = 'Invadido') then raise exception 'FALHA: Ana alterou o escritório B'; end if; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+select pg_temp.expect_error($$insert into public.office_members (office_id, user_id, role) values ('$$ || :'office_b' || $$', '00000000-0000-0000-0000-00000000000a', 'titular')$$, 'Ana se adicionar ao B');
+select pg_temp.expect_error($$insert into public.offices (name, slug) values ('Direto', 'direto')$$, 'criar escritório sem a função');
+select pg_temp.expect_error($$select public.create_invitation('$$ || :'office_b' || $$', 'x@teste.dev', 'advogado')$$, 'Ana convidar para o B');
+select pg_temp.expect_error($$update public.offices set created_by = '00000000-0000-0000-0000-00000000000b' where slug = 'escritorio-a'$$, 'alterar coluna protegida created_by');
+select pg_temp.expect_error($$select public.create_office('Reservado', 'onboarding')$$, 'endereço reservado');
+
+-- 5) Storage: Ana envia logo no A, não no B, e não lê o do B
+insert into storage.objects (bucket_id, name) values ('office-assets', :'office_a' || '/logo.png');
+select pg_temp.expect_error($$insert into storage.objects (bucket_id, name) values ('office-assets', '$$ || :'office_b' || $$/logo.png')$$, 'Ana enviar arquivo no B');
+reset role;
+insert into storage.objects (bucket_id, name) values ('office-assets', :'office_b' || '/logo-b.png');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+select pg_temp.expect_count($$select * from storage.objects$$, 1, 'Ana vê só o arquivo do A');
+
+-- 6) Convite: Ana convida Carla como advogada
+select public.create_invitation(:'office_a', 'C@teste.dev', 'advogado') as token \gset
+select pg_temp.expect_error($$select public.create_invitation('$$ || :'office_a' || $$', 'z@teste.dev', 'titular')$$, 'convite como titular');
+reset role;
+
+-- Dani (outro e-mail) não pode usar o convite da Carla
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d', 'd@teste.dev');
+select pg_temp.expect_error($$select public.accept_invitation('$$ || :'token' || $$')$$, 'convite usado por outro e-mail');
+select pg_temp.expect_count($$select * from public.get_invitation('$$ || :'token' || $$')$$, 1, 'quem tem o link vê de qual escritório é');
+reset role;
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c', 'c@teste.dev');
+select pg_temp.expect_count('select * from public.offices', 0, 'Carla não vê nada antes de aceitar');
+select public.accept_invitation(:'token') as slug \gset
+do $$ begin if current_setting('vars.x', true) is not null then null; end if; end $$;
+select pg_temp.expect_count('select * from public.offices', 1, 'Carla vê o A depois de aceitar');
+select pg_temp.expect_count('select * from public.profiles', 2, 'Carla vê o próprio perfil e o da Ana');
+select pg_temp.expect_error($$select public.accept_invitation('$$ || :'token' || $$')$$, 'convite reutilizado');
+-- Advogada não edita o escritório nem promove a si mesma
+update public.offices set name = 'Mudado pela Carla' where slug = 'escritorio-a';
+update public.office_members set role = 'titular' where user_id = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.expect_count($$select * from public.invitations$$, 0, 'advogada não vê convites');
+select pg_temp.expect_count($$select * from public.audit_log$$, 0, 'advogada não vê auditoria');
+select pg_temp.expect_error($$insert into storage.objects (bucket_id, name) values ('office-assets', '$$ || :'office_a' || $$/x.png')$$, 'advogada trocar logotipo');
+reset role;
+do $$ begin if exists (select 1 from public.offices where name = 'Mudado pela Carla') then raise exception 'FALHA: advogada alterou o escritório'; end if; end $$;
+do $$ begin if exists (select 1 from public.office_members where user_id = '00000000-0000-0000-0000-00000000000c' and role = 'titular') then raise exception 'FALHA: advogada virou titular'; end if; end $$;
+
+-- 7) O escritório nunca fica sem titular
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+select pg_temp.expect_error($$update public.office_members set role = 'advogado' where user_id = '00000000-0000-0000-0000-00000000000a'$$, 'único titular deixar de ser titular');
+select pg_temp.expect_error($$update public.office_members set active = false where user_id = '00000000-0000-0000-0000-00000000000a'$$, 'único titular se desativar');
+-- Titular pode mudar o papel da Carla
+update public.office_members set role = 'estagiario' where user_id = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.expect_count($$select * from public.office_members where role = 'estagiario'$$, 1, 'titular altera papel de membro');
+-- Tema salvo na conta
+update public.profiles set theme_mode = 'dark' where id = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.expect_count($$select * from public.profiles where theme_mode = 'dark'$$, 1, 'preferência de tema salva no perfil');
+-- Não altera perfil alheio
+update public.profiles set full_name = 'Hack' where id = '00000000-0000-0000-0000-00000000000c';
+reset role;
+do $$ begin if exists (select 1 from public.profiles where full_name = 'Hack') then raise exception 'FALHA: alterou perfil alheio'; end if; end $$;
+
+-- 8) Anônimo não lê nada
+set role anon;
+select pg_temp.expect_error('select * from public.offices', 'anônimo ler escritórios');
+select pg_temp.expect_error($$select public.create_office('X', 'xx-anon')$$, 'anônimo criar escritório');
+reset role;
+
+-- 9) Apagar um escritório (painel do Supabase) funciona em cascata
+delete from public.offices where slug = 'escritorio-b';
+do $$ begin if exists (select 1 from public.office_members where office_id not in (select id from public.offices)) then raise exception 'FALHA: cascata'; end if; end $$;
+
+\echo 'TODOS OS TESTES DE ISOLAMENTO PASSARAM'

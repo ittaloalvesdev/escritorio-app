@@ -1,0 +1,30 @@
+"use client";
+
+import { createContext, useContext, useEffect } from "react";
+import type { Me, Office, OfficeLink } from "@/lib/tenant/offices";
+
+type Ctx = { office: Office; me: Me; offices: OfficeLink[] };
+const OfficeContext = createContext<Ctx | null>(null);
+
+export function OfficeProvider({ value, children }: { value: Ctx; children: React.ReactNode }) {
+  // Leva o tema do escritório também ao <html>, para menus e diálogos
+  // (que abrem fora do contêiner) usarem as mesmas cores.
+  useEffect(() => {
+    const el = document.documentElement;
+    el.dataset.office = value.office.theme;
+    return () => {
+      delete el.dataset.office;
+    };
+  }, [value.office.theme]);
+  return <OfficeContext.Provider value={value}>{children}</OfficeContext.Provider>;
+}
+
+function useCtx() {
+  const c = useContext(OfficeContext);
+  if (!c) throw new Error("Precisa estar dentro de OfficeProvider");
+  return c;
+}
+
+export const useOffice = () => useCtx().office;
+export const useMe = () => useCtx().me;
+export const useMyOffices = () => useCtx().offices;
