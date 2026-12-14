@@ -10,21 +10,28 @@ const strip = (html: string) =>
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
 
 type Raw = Record<string, unknown>;
+const sentence = (s: string | null) => (s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : null);
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
 function normalize(r: Raw): DjenItem | null {
   const number = String(r.numero_processo ?? r.numeroProcesso ?? r.numeroprocessocommascara ?? "").replace(/\D/g, "");
   if (number.length !== 20) return null;
   const date = String(r.data_disponibilizacao ?? r.datadisponibilizacao ?? r.dataDisponibilizacao ?? "").slice(0, 10);
+  const lawyers = new Set(
+    (Array.isArray(r.destinatarioadvogados) ? (r.destinatarioadvogados as Raw[]) : [])
+      .map((a) => str((a.advogado as Raw | undefined)?.nome) ?? str(a.nome))
+      .filter((n): n is string => !!n)
+      .map((n) => n.toLowerCase()),
+  );
   const parties = Array.isArray(r.destinatarios)
-    ? (r.destinatarios as Raw[]).map((d) => ({ name: str(d.nome) ?? "", polo: str(d.polo) })).filter((d) => d.name)
+    ? (r.destinatarios as Raw[]).map((d) => ({ name: str(d.nome) ?? "", polo: str(d.polo) })).filter((d) => d.name && !lawyers.has(d.name.toLowerCase()))
     : [];
   return {
     id: String(r.id ?? r.hash ?? `${number}-${date}`),
     date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : new Date().toISOString().slice(0, 10),
     tribunal: str(r.siglaTribunal) ?? "",
     number,
-    cls: str(r.nomeClasse),
+    cls: sentence(str(r.nomeClasse)),
     organ: str(r.nomeOrgao),
     type: str(r.tipoComunicacao) ?? str(r.tipoDocumento),
     text: strip(String(r.texto ?? "")).slice(0, 4000),
