@@ -87,3 +87,22 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Tela de entrada (marca Nosso Jurídico) ---------- */
+@keyframes nj-drift-a { 0%, 100% { transform: translate(0, 0) scale(1) } 50% { transform: translate(60px, 40px) scale(1.12) } }
+@keyframes nj-drift-b { 0%, 100% { transform: translate(0, 0) scale(1) } 50% { transform: translate(-50px, -60px) scale(1.08) } }
+@keyframes nj-float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-14px) } }
+@keyframes nj-card-in { from { opacity: 0; transform: translateY(24px) scale(.94) } to { opacity: 1; transform: none } }
+@keyframes nj-word-in { from { opacity: 0; transform: translateY(18px); filter: blur(6px) } to { opacity: 1; transform: none; filter: none } }
+@keyframes nj-grow { from { transform: scaleY(.15) } to { transform: scaleY(1) } }
+@keyframes nj-pulse { 0% { box-shadow: 0 0 0 0 rgba(227, 184, 102, .55) } 100% { box-shadow: 0 0 0 14px rgba(227, 184, 102, 0) } }
+.nj-blob-a { animation: nj-drift-a 14s ease-in-out infinite; }
+.nj-blob-b { animation: nj-drift-b 18s ease-in-out infinite; }
+.nj-float { animation: nj-float 6s ease-in-out infinite; }
+.nj-card { animation: nj-card-in .9s cubic-bezier(.2, .9, .25, 1.15) both; }
+.nj-word { animation: nj-word-in .6s cubic-bezier(.2, .8, .2, 1) both; }
+.nj-bar { transform-origin: bottom; animation: nj-grow 1.2s cubic-bezier(.2, .9, .25, 1.1) both; }
+.nj-pulse { animation: nj-pulse 1.8s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .nj-blob-a, .nj-blob-b, .nj-float, .nj-card, .nj-word, .nj-bar, .nj-pulse { animation: none !important; }
+}
