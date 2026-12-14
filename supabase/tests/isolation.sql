@@ -197,6 +197,40 @@ select pg_temp.expect_error($$update public.deadlines set deleted_at = now() whe
 select pg_temp.expect_error($$insert into public.office_holidays (office_id, date, name) values ('$$ || :'office_a' || $$', current_date, 'Feriado')$$, 'estagiária cadastrar feriado');
 reset role;
 
+-- 8d) Etapas 5 a 7: financeiro, contratos e atendimento
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+insert into public.contracts (office_id, client_id, title, total_cents) values (:'office_a', :'client_a', 'Honorários do inventário', 500000) returning id as contract_a \gset
+insert into public.transactions (office_id, kind, description, amount_cents, due_date, contract_id, client_id) values (:'office_a', 'receita', 'Parcela 1/2', 250000, current_date, :'contract_a', :'client_a');
+insert into public.leads (office_id, name, channel) values (:'office_a', 'Contato novo', 'whatsapp');
+select pg_temp.expect_count('select * from public.transactions', 1, 'titular vê o financeiro');
+select pg_temp.expect_error($$insert into public.transactions (office_id, kind, description, amount_cents, due_date) values ('$$ || :'office_b' || $$', 'despesa', 'Intruso', 100, current_date)$$, 'lançamento no escritório alheio');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c', 'c@teste.dev');
+select pg_temp.expect_count('select * from public.transactions', 0, 'estagiária não vê o financeiro');
+select pg_temp.expect_count('select * from public.contracts', 0, 'estagiária não vê contratos');
+select pg_temp.expect_error($$insert into public.transactions (office_id, kind, description, amount_cents, due_date) values ('$$ || :'office_a' || $$', 'despesa', 'Teste', 100, current_date)$$, 'estagiária lançar no financeiro');
+select pg_temp.expect_count('select * from public.leads', 1, 'estagiária vê o atendimento');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'b@teste.dev');
+select pg_temp.expect_count('select * from public.transactions', 0, 'outro escritório não vê o financeiro do A');
+select pg_temp.expect_count('select * from public.leads', 0, 'outro escritório não vê o atendimento do A');
+reset role;
+
+-- 8e) DataJud: andamentos automáticos sem duplicar
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c', 'c@teste.dev');
+insert into public.case_updates (office_id, case_id, description, source, external_key) values (:'office_a', :'case_a', 'Distribuído', 'datajud', 'G1|26|x')
+  on conflict (case_id, external_key) do nothing;
+insert into public.case_updates (office_id, case_id, description, source, external_key) values (:'office_a', :'case_a', 'Distribuído', 'datajud', 'G1|26|x')
+  on conflict (case_id, external_key) do nothing;
+select pg_temp.expect_count($$select * from public.case_updates where source = 'datajud'$$, 1, 'andamento do DataJud não duplica');
+update public.cases set datajud_synced_at = now() where id = :'case_a';
+select pg_temp.expect_count('select * from public.cases where datajud_synced_at is not null', 1, 'estagiária registra consulta ao DataJud');
+select pg_temp.expect_error($$insert into public.case_updates (office_id, case_id, description, source) values ('$$ || :'office_a' || $$', '$$ || :'case_a' || $$', 'X y', 'pje')$$, 'origem inválida');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'b@teste.dev');
+select pg_temp.expect_count($$select * from public.case_updates where source = 'datajud'$$, 0, 'outro escritório não vê andamentos do A');
+reset role;
+
 -- 9) Apagar um escritório (painel do Supabase) funciona em cascata
 delete from public.offices where slug = 'escritorio-b';
 do $$ begin if exists (select 1 from public.office_members where office_id not in (select id from public.offices)) then raise exception 'FALHA: cascata'; end if; end $$;

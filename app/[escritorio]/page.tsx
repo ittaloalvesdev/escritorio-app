@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Activity, Clock, FileText, History, Scale, User, Wallet } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getMe, getOffice } from "@/lib/tenant/server";
-import { formatDate, relativeTime } from "@/lib/utils/format";
+import { formatDate, formatMoney, relativeTime } from "@/lib/utils/format";
+import { canSeeFinance } from "@/lib/supabase/types";
 import { localDate } from "@/lib/utils/ics";
 import { daysUntil } from "@/lib/utils/prazos";
 import { Badge } from "@/components/ui/page";
@@ -26,6 +27,19 @@ export default async function Overview({ params }: { params: Promise<{ escritori
   const in7 = localDate(new Date(Date.now() + 7 * 86400000));
   const monthStart = `${today.slice(0, 7)}-01`;
   const nextMonth = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 1)).toISOString().slice(0, 10);
+  const showFinance = canSeeFinance(ctx.office.role);
+  const finance = showFinance
+    ? (await supabase.from("transactions").select("kind, amount_cents, paid_on, due_date").eq("office_id", office).is("deleted_at", null)
+        .or(`and(due_date.gte.${monthStart},due_date.lt.${nextMonth}),and(paid_on.gte.${monthStart},paid_on.lt.${nextMonth}),and(paid_on.is.null,due_date.lt.${today})`)).data ?? []
+    : [];
+  const sum = (f: (t: (typeof finance)[number]) => boolean) => finance.filter(f).reduce((a, t) => a + Number(t.amount_cents), 0);
+  const inMonth = (d: string | null) => !!d && d >= monthStart && d < nextMonth;
+  const fin = {
+    received: sum((t) => t.kind === "receita" && inMonth(t.paid_on)),
+    toReceive: sum((t) => t.kind === "receita" && !t.paid_on && inMonth(t.due_date)),
+    spent: sum((t) => t.kind === "despesa" && inMonth(t.paid_on)),
+    overdue: sum((t) => t.kind === "receita" && !t.paid_on && t.due_date < today),
+  };
   const [activeCases, clientsCount, newClients, recentClients, recentCases, recentUpdates, recentDocs, soon, hearings, upcomingDeadlines, monthEvents] = await Promise.all([
     supabase.from("cases").select("id", { count: "exact", head: true }).eq("office_id", office).eq("status", "ativo").is("deleted_at", null),
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("office_id", office).is("deleted_at", null),
@@ -150,9 +164,19 @@ export default async function Overview({ params }: { params: Promise<{ escritori
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Panel title="Financeiro do mês">
-          <EmptyState icon={Wallet} title="Financeiro chega na Etapa 5" description="Receitas, despesas e honorários pendentes do mês aparecem aqui, com o gráfico dos últimos seis meses." />
-        </Panel>
+        {showFinance ? (
+          <Panel title="Financeiro do mês" action={<Link href={`/${s}/financeiro`} className="text-[13px] text-accent-text hover:underline">Abrir</Link>}>
+            {finance.length ? (
+              <dl className="grid grid-cols-2 gap-4">
+                {([["Recebido", fin.received, "text-success"], ["A receber", fin.toReceive, ""], ["Despesas pagas", fin.spent, ""], ["Em atraso", fin.overdue, fin.overdue ? "text-critical" : ""]] as const).map(([l, v, c]) => (
+                  <div key={l}><dt className="text-[13px] text-text-2">{l}</dt><dd className={`text-[20px] font-semibold tabular-nums ${c}`}>{formatMoney(v)}</dd></div>
+                ))}
+              </dl>
+            ) : (
+              <EmptyState icon={Wallet} title="Nada lançado neste mês" description="Lance receitas e despesas no Financeiro, ou cadastre um contrato com parcelas." />
+            )}
+          </Panel>
+        ) : null}
         <Panel title="Atividades recentes">
           {acts.length ? (
             <ul className="-mx-2 flex flex-col">

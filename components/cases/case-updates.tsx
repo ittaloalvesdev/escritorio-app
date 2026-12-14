@@ -10,8 +10,9 @@ import { Field } from "@/components/ui/input";
 import { TextareaField } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { toast } from "@/components/feedback/toaster";
+import { SyncCaseButton } from "@/components/datajud/sync-button";
 
-type U = { id: string; happened_on: string; description: string; author: string | null };
+type U = { id: string; happened_on: string; description: string; author: string | null; source?: string };
 
 function today() {
   const d = new Date();
@@ -19,7 +20,7 @@ function today() {
 }
 
 /** Linha do tempo de andamentos, do mais recente ao mais antigo. */
-export function CaseUpdates({ officeId, caseId, updates, canWrite, canDelete }: { officeId: string; caseId: string; updates: U[]; canWrite: boolean; canDelete: boolean }) {
+export function CaseUpdates({ officeId, caseId, updates, canWrite, canDelete, hasNumber, syncInfo }: { officeId: string; caseId: string; updates: U[]; canWrite: boolean; canDelete: boolean; hasNumber?: boolean; syncInfo?: string | null }) {
   const router = useRouter();
   const [date, setDate] = useState(today);
   const [text, setText] = useState("");
@@ -40,6 +41,12 @@ export function CaseUpdates({ officeId, caseId, updates, canWrite, canDelete }: 
 
   return (
     <div className="flex flex-col gap-5">
+      {canWrite && hasNumber ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-line bg-surface px-4 py-3 sm:px-5">
+          <p className="min-w-0 flex-1 text-[13px] text-text-2">{syncInfo ?? "Puxe as movimentações oficiais do tribunal pela API pública do CNJ (DataJud)."}</p>
+          <SyncCaseButton caseId={caseId} />
+        </div>
+      ) : null}
       {canWrite ? (
         <form onSubmit={add} className="grid gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 sm:grid-cols-[160px_1fr] sm:p-5">
           <Field label="Data" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -63,7 +70,7 @@ export function CaseUpdates({ officeId, caseId, updates, canWrite, canDelete }: 
                 <div className="min-w-0 flex-1">
                   <p className="text-[13px] font-medium text-text-2">
                     {formatDate(u.happened_on, { day: "2-digit", month: "long", year: "numeric" })}
-                    {u.author ? ` · ${u.author}` : ""}
+                    {u.source === "datajud" ? " · DataJud" : u.author ? ` · ${u.author}` : ""}
                   </p>
                   <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed">{u.description}</p>
                 </div>

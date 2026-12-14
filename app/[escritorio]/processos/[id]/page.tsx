@@ -40,7 +40,7 @@ export default async function CasePage({ params, searchParams }: { params: P; se
 
   const [{ data: client }, { data: updates }, { data: parties }, { data: docs }, opts] = await Promise.all([
     supabase.from("clients").select("id, name").eq("id", k.client_id).maybeSingle(),
-    supabase.from("case_updates").select("id, happened_on, description, created_at, author:profiles!case_updates_created_by_fkey(full_name)").eq("case_id", id).order("happened_on", { ascending: false }).order("created_at", { ascending: false }),
+    supabase.from("case_updates").select("id, happened_on, description, source, created_at, author:profiles!case_updates_created_by_fkey(full_name)").eq("case_id", id).order("happened_on", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("case_parties").select("id, name, role, document, lawyer").eq("case_id", id).order("created_at"),
     supabase.from("documents").select("id, name, size_bytes, mime_type, created_at").eq("case_id", id).is("deleted_at", null).order("created_at", { ascending: false }),
     caseFormOptions(ctx.office.id, []),
@@ -101,10 +101,13 @@ export default async function CasePage({ params, searchParams }: { params: P; se
               caseId={k.id}
               canWrite={writable}
               canDelete={canDelete(ctx.office.role)}
+              hasNumber={!!k.number}
+              syncInfo={k.datajud_synced_at ? `Última consulta ao DataJud ${relativeTime(k.datajud_synced_at)}${k.datajud_status ? ` · ${k.datajud_status}` : ""}` : null}
               updates={(updates ?? []).map((u) => ({
                 id: u.id,
                 happened_on: u.happened_on,
                 description: u.description,
+                source: u.source,
                 author: (u.author as unknown as { full_name: string | null } | null)?.full_name ?? null,
               }))}
             />

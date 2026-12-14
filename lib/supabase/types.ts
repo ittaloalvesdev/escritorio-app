@@ -59,7 +59,7 @@ export type ClientRow = {
 
 export type CaseRow = {
   id: string; office_id: string; client_id: string; number: string | null; title: string; court: string | null;
-  court_unit: string | null; area: string | null; action_class: string | null; side: CaseSide | null; opposing_party: string | null;
+  court_unit: string | null; area: string | null; datajud_synced_at?: string | null; datajud_status?: string | null; action_class: string | null; side: CaseSide | null; opposing_party: string | null;
   value_cents: number | null; status: CaseStatus; started_on: string | null; notes: string | null; responsible_id: string | null;
   created_at: string; updated_at: string;
 };
@@ -102,3 +102,18 @@ export type TaskRow = {
   id: string; office_id: string; title: string; notes: string | null; due_date: string | null; priority: TaskPriority;
   status: TaskStatus; assignee_id: string | null; case_id: string | null; client_id: string | null;
 };
+
+export type TxKind = "receita" | "despesa";
+export type FeeType = "fixo" | "exito" | "mensal" | "misto";
+export type ContractStatus = "ativo" | "encerrado" | "cancelado";
+export type LeadStatus = "novo" | "em_contato" | "proposta" | "convertido" | "perdido";
+export type LeadChannel = "whatsapp" | "telefone" | "presencial" | "instagram" | "indicacao" | "site" | "outro";
+
+export const FEE_LABEL: Record<FeeType, string> = { fixo: "Valor fixo", exito: "Êxito", mensal: "Mensal", misto: "Fixo + êxito" };
+export const CONTRACT_STATUS_LABEL: Record<ContractStatus, string> = { ativo: "Ativo", encerrado: "Encerrado", cancelado: "Cancelado" };
+export const LEAD_STATUS_LABEL: Record<LeadStatus, string> = { novo: "Novo", em_contato: "Em contato", proposta: "Proposta enviada", convertido: "Virou cliente", perdido: "Não fechou" };
+export const CHANNEL_LABEL: Record<LeadChannel, string> = { whatsapp: "WhatsApp", telefone: "Telefone", presencial: "Presencial", instagram: "Instagram", indicacao: "Indicação", site: "Site", outro: "Outro" };
+
+export const canSeeFinance = (r: OfficeRole) => r === "titular" || r === "administrador" || r === "financeiro" || r === "advogado";
+export const canEditFinance = (r: OfficeRole) => r === "titular" || r === "administrador" || r === "financeiro";
+export const canManage = (r: OfficeRole) => r === "titular" || r === "administrador";

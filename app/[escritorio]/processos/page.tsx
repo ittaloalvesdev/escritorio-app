@@ -1,3 +1,4 @@
+import { SyncOfficeButton } from "@/components/datajud/sync-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -56,7 +57,7 @@ export default async function CasesPage({ params, searchParams }: { params: Prom
       <PageHeader
         title="Processos"
         subtitle={count ? `${count} ${count === 1 ? "processo" : "processos"}${status !== "todos" ? ` ${FILTERS.find((f) => f.value === status)?.label.toLowerCase()}` : ""}` : undefined}
-        actions={writable ? <Link href={`${base}/novo`} className={buttonVariants()}><Plus />Novo processo</Link> : null}
+        actions={writable ? <><SyncOfficeButton officeId={ctx.office.id} /><Link href={`${base}/novo`} className={buttonVariants()}><Plus />Novo processo</Link></> : null}
       />
       <ListToolbar placeholder="Buscar por nome, número ou parte contrária" filterKey="status" filters={FILTERS} />
 

@@ -92,3 +92,12 @@ public/logos/            monogramas dos dois escritórios
 ## Próxima etapa
 
 Etapa 3: Clientes, Processos e Documentos.
+
+## Etapas 5 a 8
+
+- **Financeiro e Contratos**: lançamentos de receitas e despesas, parcelas geradas a partir do contrato, resumo do mês no início. Quem vê: titular, administrador, advogado e financeiro. A estagiária não vê.
+- **Equipe**: papéis, remoção e devolução de acesso, convites.
+- **Atendimento**: registro de contatos, link para o WhatsApp e conversão em cliente.
+- **Relatórios**: indicadores do ano, impressão em PDF e exportação CSV (`/api/relatorios/<tipo>`, com BOM e `;` para o Excel).
+- **Assistente IA**: fica desativado até existir `ANTHROPIC_API_KEY` nas variáveis de ambiente da Vercel. Opcional: `ANTHROPIC_MODEL`.
+- **DataJud (CNJ)**: busca os andamentos dos processos públicos pelo número CNJ, sem duplicar. A chave pública do CNJ já vem embutida. Se o CNJ trocar a chave, defina `DATAJUD_API_KEY` na Vercel com a chave nova da wiki do DataJud.

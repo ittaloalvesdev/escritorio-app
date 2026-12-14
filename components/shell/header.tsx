@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Bell, Building2, CalendarDays, Check, CircleHelp, Clock, LogOut, Monitor, Moon, Plus, Search, Settings2, Sun } from "lucide-react";
 import { MODULES, isAvailable, moduleHref } from "@/lib/navigation/modules";
+import { canEditFinance } from "@/lib/supabase/types";
 import { useTheme, type ThemeMode } from "@/components/theme/theme-provider";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
@@ -28,8 +29,9 @@ const QUICK_CREATE = [
   { key: "documentos", label: "Documento", path: "documentos" },
   { key: "agenda", label: "Compromisso", path: "agenda?novo=1" },
   { key: "prazos", label: "Prazo", path: "prazos?novo=1" },
+  { key: "financeiro", label: "Lançamento financeiro", path: "financeiro?novo=1" },
+  { key: "atendimento", label: "Atendimento", path: "atendimento?novo=1" },
   { key: "tarefas", label: "Tarefa", path: "tarefas" },
-  { key: "financeiro", label: "Lançamento financeiro", path: "financeiro" },
 ];
 
 export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
@@ -69,7 +71,7 @@ export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
           <DropdownMenuLabel>Criar</DropdownMenuLabel>
           {QUICK_CREATE.map((q) => {
             const m = MODULES.find((x) => x.key === q.key)!;
-            const ok = isAvailable(m) && office.role !== "financeiro";
+            const ok = isAvailable(m) && (q.key === "financeiro" ? canEditFinance(office.role) : office.role !== "financeiro");
             return (
               <DropdownMenuItem key={q.key} disabled={!ok} asChild={ok}>
                 {ok ? (
