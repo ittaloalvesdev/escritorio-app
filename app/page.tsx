@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ChevronRight, Plus } from "lucide-react";
 import { getMe, getMyOffices } from "@/lib/tenant/server";
 import { ROLE_LABEL } from "@/lib/supabase/types";
+import { ProductBrand } from "@/components/brand";
 
 /** Início: leva direto ao escritório, ao cadastro ou à escolha entre vários. */
 export default async function Home() {
@@ -16,6 +17,7 @@ export default async function Home() {
 
   return (
     <main className="anim-page mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-6 py-16">
+      <div className="mb-10"><ProductBrand /></div>
       <h1 className="text-[32px] font-semibold tracking-[-0.02em]">Olá, {session.me.firstName}</h1>
       <p className="mt-2 text-[15px] text-text-2">Escolha o escritório para abrir.</p>
       <ul className="mt-8 flex flex-col gap-3">
