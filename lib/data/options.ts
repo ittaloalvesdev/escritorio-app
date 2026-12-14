@@ -21,3 +21,25 @@ export async function caseFormOptions(officeId: string, practiceAreas: string[])
     areaLabel: Object.fromEntries(all.map((a) => [a.key, a.label])) as Record<string, string>,
   };
 }
+
+/** Processos (para vincular compromissos, prazos e tarefas) e pessoas do escritório. */
+export async function agendaOptions(officeId: string) {
+  const supabase = await createClient();
+  const [{ data: cases }, { data: members }] = await Promise.all([
+    supabase.from("cases").select("id, title, client_id").eq("office_id", officeId).is("deleted_at", null).neq("status", "encerrado").order("title").limit(2000),
+    supabase.from("office_members").select("user_id, profiles!office_members_profile_fk(full_name)").eq("office_id", officeId).eq("active", true),
+  ]);
+  return {
+    cases: (cases ?? []).map((c) => ({ value: c.id, label: c.title, client_id: c.client_id as string })),
+    members: (members ?? []).map((m) => ({
+      value: m.user_id as string,
+      label: (m as unknown as { profiles: { full_name: string | null } | null }).profiles?.full_name || "Sem nome",
+    })),
+  };
+}
+
+export async function officeHolidays(officeId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase.from("office_holidays").select("id, date, name").eq("office_id", officeId).order("date");
+  return data ?? [];
+}

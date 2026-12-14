@@ -23,6 +23,13 @@ Etapas 1 e 2 de 7: sistema de design, login, cadastro do escritório e isolament
 - Configurações do escritório para titular e administrador; aparência salva na conta.
 - Temas: Azul (padrão), Ardósia e Marinho e bege.
 
+## Etapa 3 e 4: o que entrou
+
+- Clientes (PF/PJ, CEP automático, LGPD), processos (CNJ conferido, partes, andamentos), documentos privados e busca global (⌘K).
+- Agenda mensal com compromissos e prazos; link pessoal para assinar no calendário do iPhone, Mac, Google Agenda ou Outlook (`/api/calendario/<token>.ics`), e arquivo .ics por compromisso.
+- Prazos com cálculo em dias úteis (CPC, arts. 219, 220 e 224): feriados nacionais, recesso de 20/12 a 20/01 e feriados locais cadastrados em Configurações. O vencimento pode ser ajustado à mão.
+- Tarefas em quadro (A fazer, Fazendo, Feita) e avisos no sino.
+
 ## Configurar o Supabase
 
 1. Crie o projeto na região **South America (São Paulo)**.

@@ -165,6 +165,38 @@ update public.clients set deleted_at = now() where name = 'Cliente da Carla';
 select pg_temp.expect_count($$select * from public.search_office('$$ || :'office_a' || $$', 'carla')$$, 0, 'excluído some da busca');
 reset role;
 
+-- 8c) Etapa 4: agenda, prazos, tarefas e link do calendário
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+insert into public.events (office_id, title, starts_at, case_id) values (:'office_a', 'Audiência de conciliação', now() + interval '2 days', :'case_a');
+insert into public.deadlines (office_id, case_id, title, due_date, days, start_date) values (:'office_a', :'case_a', 'Contestação', current_date + 10, 15, current_date);
+insert into public.tasks (office_id, title) values (:'office_a', 'Ligar para a cliente');
+select pg_temp.expect_error($$insert into public.events (office_id, title, starts_at) values ('$$ || :'office_b' || $$', 'Intruso', now())$$, 'compromisso no escritório alheio');
+select pg_temp.expect_error($$insert into public.deadlines (office_id, case_id, title, due_date) values ('$$ || :'office_b' || $$', '$$ || :'case_a' || $$', 'Cruzado', current_date)$$, 'prazo ligado a processo de outro escritório');
+select public.create_calendar_token() as cal_token \gset
+reset role;
+-- Bruno também tem compromisso no escritório B: não pode aparecer no calendário da Ana
+insert into public.events (office_id, title, starts_at) values (:'office_b', 'Compromisso do B', now() + interval '1 day');
+set role anon;
+select pg_temp.expect_count($$select * from public.calendar_feed('$$ || :'cal_token' || $$')$$, 2, 'calendário da Ana traz o compromisso e o prazo dela');
+select pg_temp.expect_count($$select * from public.calendar_feed('$$ || :'cal_token' || $$') where title like '%B'$$, 0, 'calendário não traz o escritório alheio');
+select pg_temp.expect_count($$select * from public.calendar_feed('0000000000000000000000000000000000000000000000000000000000000000')$$, 0, 'link inválido não traz nada');
+select pg_temp.expect_error($$select * from public.events$$, 'anônimo ler a agenda direto');
+reset role;
+-- Gerar novo link invalida o antigo
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+select public.create_calendar_token() as cal_token2 \gset
+reset role;
+set role anon;
+select pg_temp.expect_count($$select * from public.calendar_feed('$$ || :'cal_token' || $$')$$, 0, 'link antigo para de funcionar');
+reset role;
+-- Estagiária marca prazo como cumprido, mas não exclui
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c', 'c@teste.dev');
+update public.deadlines set status = 'cumprido', done_at = now() where title = 'Contestação';
+select pg_temp.expect_count($$select * from public.deadlines where status = 'cumprido'$$, 1, 'estagiária marca prazo cumprido');
+select pg_temp.expect_error($$update public.deadlines set deleted_at = now() where title = 'Contestação'$$, 'estagiária excluir prazo');
+select pg_temp.expect_error($$insert into public.office_holidays (office_id, date, name) values ('$$ || :'office_a' || $$', current_date, 'Feriado')$$, 'estagiária cadastrar feriado');
+reset role;
+
 -- 9) Apagar um escritório (painel do Supabase) funciona em cascata
 delete from public.offices where slug = 'escritorio-b';
 do $$ begin if exists (select 1 from public.office_members where office_id not in (select id from public.offices)) then raise exception 'FALHA: cascata'; end if; end $$;

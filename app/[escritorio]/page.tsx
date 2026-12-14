@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { Activity, Clock, FileText, History, Scale, User, Wallet } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getMe, getOffice } from "@/lib/tenant/server";
-import { relativeTime } from "@/lib/utils/format";
+import { formatDate, relativeTime } from "@/lib/utils/format";
+import { localDate } from "@/lib/utils/ics";
+import { daysUntil } from "@/lib/utils/prazos";
+import { Badge } from "@/components/ui/page";
 import { Greeting } from "@/components/dashboard/greeting";
 import { MiniCalendar } from "@/components/dashboard/mini-calendar";
 import { Panel } from "@/components/dashboard/panel";
@@ -19,7 +22,11 @@ export default async function Overview({ params }: { params: Promise<{ escritori
   const office = ctx.office.id;
   const s = ctx.office.slug;
 
-  const [activeCases, clientsCount, newClients, recentClients, recentCases, recentUpdates, recentDocs] = await Promise.all([
+  const today = localDate(new Date());
+  const in7 = localDate(new Date(Date.now() + 7 * 86400000));
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const nextMonth = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 1)).toISOString().slice(0, 10);
+  const [activeCases, clientsCount, newClients, recentClients, recentCases, recentUpdates, recentDocs, soon, hearings, upcomingDeadlines, monthEvents] = await Promise.all([
     supabase.from("cases").select("id", { count: "exact", head: true }).eq("office_id", office).eq("status", "ativo").is("deleted_at", null),
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("office_id", office).is("deleted_at", null),
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("office_id", office).is("deleted_at", null)
@@ -28,7 +35,15 @@ export default async function Overview({ params }: { params: Promise<{ escritori
     supabase.from("cases").select("id, title, created_at").eq("office_id", office).is("deleted_at", null).order("created_at", { ascending: false }).limit(5),
     supabase.from("case_updates").select("id, case_id, description, created_at, case:cases(title)").eq("office_id", office).order("created_at", { ascending: false }).limit(5),
     supabase.from("documents").select("id, name, created_at, case_id, client_id").eq("office_id", office).is("deleted_at", null).order("created_at", { ascending: false }).limit(5),
+    supabase.from("deadlines").select("id", { count: "exact", head: true }).eq("office_id", office).eq("status", "pendente").is("deleted_at", null).lte("due_date", in7),
+    supabase.from("events").select("id", { count: "exact", head: true }).eq("office_id", office).eq("kind", "audiencia").is("deleted_at", null)
+      .gte("starts_at", `${monthStart}T00:00:00-03:00`).lt("starts_at", `${nextMonth}T00:00:00-03:00`),
+    supabase.from("deadlines").select("id, title, due_date, case_id, case:cases(title)").eq("office_id", office).eq("status", "pendente").is("deleted_at", null).order("due_date").limit(5),
+    supabase.from("events").select("id, title, starts_at, all_day").eq("office_id", office).is("deleted_at", null)
+      .gte("starts_at", `${monthStart}T00:00:00-03:00`).lt("starts_at", `${nextMonth}T00:00:00-03:00`).order("starts_at"),
   ]);
+  const nextEvents = (monthEvents.data ?? []).filter((e) => e.starts_at >= new Date(Date.now() - 3600000).toISOString()).slice(0, 3);
+  const hhmm = (iso: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Fortaleza", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
   const acts: Act[] = [
     ...(recentClients.data ?? []).map((c) => ({ at: c.created_at, text: `Cliente cadastrado: ${c.name}`, href: `/${s}/clientes/${c.id}`, icon: "cliente" as const })),
@@ -52,8 +67,8 @@ export default async function Overview({ params }: { params: Promise<{ escritori
   const kpis = [
     { label: "Processos ativos", value: activeCases.count ?? 0, note: "Ver processos", href: `/${s}/processos` },
     { label: "Clientes", value: clientsCount.count ?? 0, note: newClients.count ? `${newClients.count} nos últimos 30 dias` : "Ver clientes", href: `/${s}/clientes` },
-    { label: "Prazos em 7 dias", value: null, note: "Disponível na Etapa 4" },
-    { label: "Audiências no mês", value: null, note: "Disponível na Etapa 4" },
+    { label: "Prazos em 7 dias", value: soon.count ?? 0, note: "Inclui os vencidos", href: `/${s}/prazos` },
+    { label: "Audiências no mês", value: hearings.count ?? 0, note: "Ver agenda", href: `/${s}/agenda` },
   ];
 
   return (
@@ -88,11 +103,49 @@ export default async function Overview({ params }: { params: Promise<{ escritori
       </section>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Panel title="Próximos prazos">
-          <EmptyState icon={Clock} title="Prazos chegam na Etapa 4" description="Os prazos aparecem aqui em ordem de vencimento, com destaque para os que vencem hoje." />
+        <Panel title="Próximos prazos" action={<Link href={`/${s}/prazos`} className="text-[13px] text-accent-text hover:underline">Ver todos</Link>}>
+          {upcomingDeadlines.data?.length ? (
+            <ul className="-mx-2 flex flex-col">
+              {upcomingDeadlines.data.map((d) => {
+                const n = daysUntil(d.due_date);
+                return (
+                  <li key={d.id}>
+                    <Link href={`/${s}/prazos`} className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-surface-2">
+                      <span className="w-11 shrink-0 text-center">
+                        <span className={`block text-[11px] font-semibold uppercase ${n <= 0 ? "text-critical" : "text-text-2"}`}>{formatDate(d.due_date, { month: "short" }).replace(".", "")}</span>
+                        <span className={`block text-[20px] font-semibold leading-tight ${n <= 0 ? "text-critical" : ""}`}>{d.due_date.slice(8)}</span>
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[14px] font-medium">{d.title}</span>
+                        <span className="block truncate text-[12px] text-text-2">{(d.case as unknown as { title: string } | null)?.title ?? "Sem processo"}</span>
+                      </span>
+                      <Badge tone={n < 0 ? "critical" : n === 0 ? "critical" : n <= 3 ? "warning" : "neutral"}>
+                        {n < 0 ? "Vencido" : n === 0 ? "Hoje" : n === 1 ? "Amanhã" : `Em ${n} dias`}
+                      </Badge>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <EmptyState icon={Clock} title="Nenhum prazo em aberto" description="Cadastre prazos para ver aqui os próximos vencimentos." />
+          )}
         </Panel>
-        <Panel title="Agenda">
-          <MiniCalendar />
+        <Panel title="Agenda" action={<Link href={`/${s}/agenda`} className="text-[13px] text-accent-text hover:underline">Abrir agenda</Link>}>
+          <MiniCalendar marks={(monthEvents.data ?? []).map((e) => localDate(new Date(e.starts_at)))} agendaHref={`/${s}/agenda`} />
+          {nextEvents.length ? (
+            <ul className="mt-3 flex flex-col border-t border-line pt-2">
+              {nextEvents.map((e) => (
+                <li key={e.id} className="flex items-center gap-3 py-2">
+                  <span className="h-8 w-[3px] rounded-full bg-accent" aria-hidden />
+                  <span className="min-w-0 flex-1 truncate text-[14px]">{e.title}</span>
+                  <span className="shrink-0 text-[12px] text-text-2">
+                    {formatDate(e.starts_at, { day: "2-digit", month: "short" })}{e.all_day ? "" : ` · ${hhmm(e.starts_at)}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </Panel>
       </div>
 

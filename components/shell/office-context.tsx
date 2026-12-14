@@ -2,8 +2,9 @@
 
 import { createContext, useContext, useEffect } from "react";
 import type { Me, Office, OfficeLink } from "@/lib/tenant/offices";
+import type { Alert } from "@/lib/data/alerts";
 
-type Ctx = { office: Office; me: Me; offices: OfficeLink[] };
+type Ctx = { office: Office; me: Me; offices: OfficeLink[]; alerts: Alert[] };
 const OfficeContext = createContext<Ctx | null>(null);
 
 export function OfficeProvider({ value, children }: { value: Ctx; children: React.ReactNode }) {
@@ -28,3 +29,4 @@ function useCtx() {
 export const useOffice = () => useCtx().office;
 export const useMe = () => useCtx().me;
 export const useMyOffices = () => useCtx().offices;
+export const useAlerts = () => useCtx().alerts;

@@ -22,7 +22,7 @@ import {
  * Enquanto `stage` for maior que CURRENT_STAGE, o módulo aparece
  * desativado e a rota mostra em que etapa ele chega — nada é simulado.
  */
-export const CURRENT_STAGE = 3;
+export const CURRENT_STAGE = 4;
 
 export type ModuleDef = {
   key: string;

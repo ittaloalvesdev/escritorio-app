@@ -78,3 +78,27 @@ export const canWrite = (role: OfficeRole) => role !== "financeiro";
 export const canDelete = (role: OfficeRole) => role === "titular" || role === "administrador" || role === "advogado";
 
 export const statusTone = (s: CaseStatus) => (s === "ativo" ? "success" : s === "suspenso" ? "warning" : "neutral") as "success" | "warning" | "neutral";
+
+export type EventKind = "audiencia" | "reuniao" | "diligencia" | "pericia" | "outro";
+export type DeadlineStatus = "pendente" | "cumprido" | "cancelado";
+export type TaskStatus = "a_fazer" | "fazendo" | "feita";
+export type TaskPriority = "baixa" | "normal" | "alta";
+
+export const EVENT_LABEL: Record<EventKind, string> = { audiencia: "Audiência", reuniao: "Reunião", diligencia: "Diligência", pericia: "Perícia", outro: "Outro" };
+export const TASK_STATUS_LABEL: Record<TaskStatus, string> = { a_fazer: "A fazer", fazendo: "Fazendo", feita: "Feita" };
+export const PRIORITY_LABEL: Record<TaskPriority, string> = { baixa: "Baixa", normal: "Normal", alta: "Alta" };
+
+export type EventRow = {
+  id: string; office_id: string; kind: EventKind; title: string; starts_at: string; ends_at: string | null; all_day: boolean;
+  location: string | null; video_url: string | null; case_id: string | null; client_id: string | null; notes: string | null;
+  responsible_id: string | null;
+};
+export type DeadlineRow = {
+  id: string; office_id: string; case_id: string | null; title: string; start_date: string | null; days: number | null;
+  count_mode: "uteis" | "corridos"; due_date: string; status: DeadlineStatus; done_at: string | null; notes: string | null;
+  responsible_id: string | null;
+};
+export type TaskRow = {
+  id: string; office_id: string; title: string; notes: string | null; due_date: string | null; priority: TaskPriority;
+  status: TaskStatus; assignee_id: string | null; case_id: string | null; client_id: string | null;
+};

@@ -10,8 +10,10 @@ export function ListToolbar({
   placeholder,
   filters,
   filterKey = "filtro",
+  hideSearch,
 }: {
   placeholder: string;
+  hideSearch?: boolean;
   filters?: { value: string; label: string }[];
   filterKey?: string;
 }) {
@@ -39,7 +41,7 @@ export function ListToolbar({
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-      <label className="flex h-10 flex-1 items-center gap-2.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-text-2 focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15 sm:max-w-md">
+      {hideSearch ? null : <label className="flex h-10 flex-1 items-center gap-2.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-text-2 focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15 sm:max-w-md">
         {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Search className="size-4" aria-hidden />}
         <input
           value={q}
@@ -53,7 +55,7 @@ export function ListToolbar({
             <X className="size-3.5" />
           </button>
         ) : null}
-      </label>
+      </label>}
       {filters ? (
         <div role="radiogroup" aria-label="Filtro" className="inline-flex w-fit rounded-[10px] bg-field p-0.5">
           {filters.map((f) => (

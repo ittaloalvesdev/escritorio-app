@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getMe, getMyOffices, getOffice } from "@/lib/tenant/server";
+import { officeAlerts } from "@/lib/data/alerts";
 import { OfficeProvider } from "@/components/shell/office-context";
 import { AppShell } from "@/components/shell/app-shell";
 import { ThemeSync } from "@/components/theme/theme-sync";
@@ -19,12 +20,12 @@ export default async function OfficeLayout({ children, params }: { children: Rea
   const ctx = await getOffice(escritorio);
   // Escritório inexistente e escritório de outra pessoa dão a mesma resposta.
   if (!ctx) notFound();
-  const offices = await getMyOffices();
+  const [offices, alerts] = await Promise.all([getMyOffices(), officeAlerts(ctx.office.id, ctx.office.slug, ctx.row.deadline_reminder_days)]);
 
   return (
     <div data-office={ctx.office.theme} className="min-h-dvh bg-bg text-text">
       <ThemeSync mode={session.profile.theme_mode} />
-      <OfficeProvider value={{ office: ctx.office, me: session.me, offices: offices.map(({ slug, name }) => ({ slug, name })) }}>
+      <OfficeProvider value={{ office: ctx.office, me: session.me, offices: offices.map(({ slug, name }) => ({ slug, name })), alerts }}>
         <AppShell>{children}</AppShell>
       </OfficeProvider>
     </div>

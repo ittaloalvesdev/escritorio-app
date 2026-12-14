@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils/cn";
 const WEEK = ["D", "S", "T", "Q", "Q", "S", "S"];
 
 /** Calendário do mês. Os compromissos passam a marcar os dias na Etapa 4. */
-export function MiniCalendar() {
+export function MiniCalendar({ marks = [], agendaHref }: { marks?: string[]; agendaHref?: string }) {
+  const marked = new Set(marks);
   const [today, setToday] = useState<Date | null>(null);
   const [offset, setOffset] = useState(0);
   useEffect(() => setToday(new Date()), []);
@@ -21,7 +22,7 @@ export function MiniCalendar() {
       const d = new Date(start);
       d.setDate(start.getDate() + i);
       return {
-        key: d.toISOString().slice(0, 10),
+        key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
         n: d.getDate(),
         inMonth: d.getMonth() === first.getMonth(),
         isToday: !!today && d.toDateString() === today.toDateString(),
@@ -49,7 +50,7 @@ export function MiniCalendar() {
           <span key={i} className="pb-1 text-[11px] font-semibold text-text-2" aria-hidden>{w}</span>
         ))}
         {cells.map((c) => (
-          <span key={c.key} className="grid h-9 place-items-center">
+          <a key={c.key} href={agendaHref ? `${agendaHref}?mes=${c.key.slice(0, 7)}` : undefined} className="relative grid h-9 place-items-center">
             <span
               className={cn(
                 "grid size-8 place-items-center rounded-full tabular-nums",
@@ -58,7 +59,8 @@ export function MiniCalendar() {
             >
               {c.n}
             </span>
-          </span>
+            {marked.has(c.key) && !c.isToday ? <span className="absolute bottom-0.5 size-1 rounded-full bg-accent" aria-hidden /> : null}
+          </a>
         ))}
       </div>
     </div>

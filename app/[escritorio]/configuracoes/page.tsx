@@ -8,6 +8,8 @@ import { getOffice } from "@/lib/tenant/server";
 import type { OfficeRole } from "@/lib/supabase/types";
 import { AppearanceSettings } from "@/components/dashboard/appearance-settings";
 import { OfficeSettings } from "@/components/setup/office-settings";
+import { HolidaysManager } from "@/components/setup/holidays-manager";
+import { officeHolidays } from "@/lib/data/options";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -18,7 +20,16 @@ export default async function Settings({ params }: { params: Promise<{ escritori
   const supabase = await createClient();
 
   let manage: React.ReactNode = null;
+  let holidaysBlock: React.ReactNode = null;
   if (canManage) {
+    holidaysBlock = (
+      <section className="flex flex-col gap-3">
+        <h2 className="px-1 text-[17px] font-semibold">Feriados locais</h2>
+        <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:p-6">
+          <HolidaysManager officeId={ctx.office.id} holidays={await officeHolidays(ctx.office.id)} />
+        </div>
+      </section>
+    );
     const [{ data: catalog }, { data: members }, { data: invites }] = await Promise.all([
       supabase.from("practice_area_catalog").select("key, label").order("sort"),
       supabase.from("office_members").select("user_id, role, profiles!office_members_profile_fk(full_name)").eq("office_id", ctx.row.id).eq("active", true),
@@ -56,6 +67,8 @@ export default async function Settings({ params }: { params: Promise<{ escritori
       {manage ?? (
         <p className="px-1 text-[14px] text-text-2">Os dados do escritório só podem ser alterados pelo titular ou por um administrador.</p>
       )}
+
+      {holidaysBlock}
 
       <Link href={`/${ctx.office.slug}/configuracoes/sistema-de-design`} className="flex items-center justify-between rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 transition-colors hover:bg-surface-2 sm:px-6">
         <span>

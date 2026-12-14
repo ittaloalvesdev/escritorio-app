@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, Building2, Check, CircleHelp, LogOut, Monitor, Moon, Plus, Search, Settings2, Sun } from "lucide-react";
+import { Bell, Building2, CalendarDays, Check, CircleHelp, Clock, LogOut, Monitor, Moon, Plus, Search, Settings2, Sun } from "lucide-react";
 import { MODULES, isAvailable, moduleHref } from "@/lib/navigation/modules";
 import { useTheme, type ThemeMode } from "@/components/theme/theme-provider";
 import { Button } from "@/components/ui/button";
@@ -20,14 +20,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { OfficeLogo } from "./office-brand";
-import { useMe, useMyOffices, useOffice } from "./office-context";
+import { useAlerts, useMe, useMyOffices, useOffice } from "./office-context";
 
 const QUICK_CREATE = [
   { key: "clientes", label: "Cliente", path: "clientes/novo" },
   { key: "processos", label: "Processo", path: "processos/novo" },
   { key: "documentos", label: "Documento", path: "documentos" },
-  { key: "agenda", label: "Compromisso", path: "agenda" },
-  { key: "prazos", label: "Prazo", path: "prazos" },
+  { key: "agenda", label: "Compromisso", path: "agenda?novo=1" },
+  { key: "prazos", label: "Prazo", path: "prazos?novo=1" },
   { key: "tarefas", label: "Tarefa", path: "tarefas" },
   { key: "financeiro", label: "Lançamento financeiro", path: "financeiro" },
 ];
@@ -36,6 +36,8 @@ export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
   const office = useOffice();
   const me = useMe();
   const offices = useMyOffices();
+  const alerts = useAlerts();
+  const urgent = alerts.filter((a) => a.urgent).length;
   const { mode, setMode } = useTheme();
 
   return (
@@ -85,21 +87,37 @@ export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
       </DropdownMenu>
 
       <Popover>
-        <Tooltip label="Notificações">
+        <Tooltip label="Avisos">
           <PopoverTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Notificações">
+            <Button variant="ghost" size="icon" aria-label={alerts.length ? `Avisos: ${alerts.length}` : "Avisos"} className="relative">
               <Bell strokeWidth={1.7} />
+              {alerts.length ? (
+                <span className={`absolute right-1 top-1 grid min-w-4 place-items-center rounded-full px-1 text-[10px] font-semibold leading-4 text-white ${urgent ? "bg-critical" : "bg-accent"}`}>
+                  {alerts.length > 9 ? "9+" : alerts.length}
+                </span>
+              ) : null}
             </Button>
           </PopoverTrigger>
         </Tooltip>
-        <PopoverContent className="p-0">
-          <div className="border-b border-line px-4 py-3 text-[15px] font-semibold">Notificações</div>
-          <EmptyState
-            icon={Bell}
-            title="Tudo em dia"
-            description="Avisos de prazos, audiências e convites aparecem aqui quando existirem."
-            className="py-8"
-          />
+        <PopoverContent className="w-[min(92vw,360px)] p-0">
+          <div className="border-b border-line px-4 py-3 text-[15px] font-semibold">Avisos</div>
+          {alerts.length ? (
+            <ul className="max-h-[60vh] overflow-y-auto py-1">
+              {alerts.map((a) => (
+                <li key={a.id}>
+                  <Link href={a.href} className="flex items-start gap-3 px-4 py-2.5 hover:bg-surface-2">
+                    {a.kind === "prazo" ? <Clock className={`mt-0.5 size-4 shrink-0 ${a.urgent ? "text-critical" : "text-warning"}`} /> : <CalendarDays className="mt-0.5 size-4 shrink-0 text-accent-text" />}
+                    <span className="min-w-0">
+                      <span className="block truncate text-[14px]">{a.title}</span>
+                      <span className={`text-[12px] ${a.urgent ? "font-medium text-critical" : "text-text-2"}`}>{a.when}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState icon={Bell} title="Tudo em dia" description="Prazos perto do vencimento e compromissos de hoje e amanhã aparecem aqui." className="py-8" />
+          )}
         </PopoverContent>
       </Popover>
 

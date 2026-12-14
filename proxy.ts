@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PUBLIC = ["/entrar", "/criar-conta", "/recuperar-senha", "/auth", "/convite"];
+const PUBLIC = ["/entrar", "/criar-conta", "/recuperar-senha", "/auth", "/convite", "/api/calendario"];
 
 /**
  * Renova a sessão do Supabase a cada requisição e manda para o login
