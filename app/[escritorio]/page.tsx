@@ -1,47 +1,95 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Activity, Clock, Wallet } from "lucide-react";
+import { Activity, Clock, FileText, History, Scale, User, Wallet } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
 import { getMe, getOffice } from "@/lib/tenant/server";
+import { relativeTime } from "@/lib/utils/format";
 import { Greeting } from "@/components/dashboard/greeting";
 import { MiniCalendar } from "@/components/dashboard/mini-calendar";
 import { Panel } from "@/components/dashboard/panel";
 import { EmptyState } from "@/components/feedback/empty-state";
 
-const KPIS = [
-  { label: "Processos ativos", stage: 3 },
-  { label: "Clientes", stage: 3 },
-  { label: "Prazos em 7 dias", stage: 4 },
-  { label: "Audiências no mês", stage: 4 },
-];
+type Act = { at: string; text: string; href: string; icon: "cliente" | "processo" | "andamento" | "documento" };
+const ICONS = { cliente: User, processo: Scale, andamento: History, documento: FileText } as const;
 
 export default async function Overview({ params }: { params: Promise<{ escritorio: string }> }) {
   const [ctx, session] = await Promise.all([getOffice((await params).escritorio), getMe()]);
   if (!ctx || !session) notFound();
+  const supabase = await createClient();
+  const office = ctx.office.id;
+  const s = ctx.office.slug;
+
+  const [activeCases, clientsCount, newClients, recentClients, recentCases, recentUpdates, recentDocs] = await Promise.all([
+    supabase.from("cases").select("id", { count: "exact", head: true }).eq("office_id", office).eq("status", "ativo").is("deleted_at", null),
+    supabase.from("clients").select("id", { count: "exact", head: true }).eq("office_id", office).is("deleted_at", null),
+    supabase.from("clients").select("id", { count: "exact", head: true }).eq("office_id", office).is("deleted_at", null)
+      .gte("created_at", new Date(Date.now() - 30 * 86400000).toISOString()),
+    supabase.from("clients").select("id, name, created_at").eq("office_id", office).is("deleted_at", null).order("created_at", { ascending: false }).limit(5),
+    supabase.from("cases").select("id, title, created_at").eq("office_id", office).is("deleted_at", null).order("created_at", { ascending: false }).limit(5),
+    supabase.from("case_updates").select("id, case_id, description, created_at, case:cases(title)").eq("office_id", office).order("created_at", { ascending: false }).limit(5),
+    supabase.from("documents").select("id, name, created_at, case_id, client_id").eq("office_id", office).is("deleted_at", null).order("created_at", { ascending: false }).limit(5),
+  ]);
+
+  const acts: Act[] = [
+    ...(recentClients.data ?? []).map((c) => ({ at: c.created_at, text: `Cliente cadastrado: ${c.name}`, href: `/${s}/clientes/${c.id}`, icon: "cliente" as const })),
+    ...(recentCases.data ?? []).map((c) => ({ at: c.created_at, text: `Processo cadastrado: ${c.title}`, href: `/${s}/processos/${c.id}`, icon: "processo" as const })),
+    ...(recentUpdates.data ?? []).map((u) => ({
+      at: u.created_at,
+      text: `Andamento em ${(u.case as unknown as { title: string } | null)?.title ?? "processo"}: ${u.description}`,
+      href: `/${s}/processos/${u.case_id}`,
+      icon: "andamento" as const,
+    })),
+    ...(recentDocs.data ?? []).map((d) => ({
+      at: d.created_at,
+      text: `Documento enviado: ${d.name}`,
+      href: d.case_id ? `/${s}/processos/${d.case_id}?aba=documentos` : d.client_id ? `/${s}/clientes/${d.client_id}?aba=documentos` : `/${s}/documentos`,
+      icon: "documento" as const,
+    })),
+  ]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 6);
+
+  const kpis = [
+    { label: "Processos ativos", value: activeCases.count ?? 0, note: "Ver processos", href: `/${s}/processos` },
+    { label: "Clientes", value: clientsCount.count ?? 0, note: newClients.count ? `${newClients.count} nos últimos 30 dias` : "Ver clientes", href: `/${s}/clientes` },
+    { label: "Prazos em 7 dias", value: null, note: "Disponível na Etapa 4" },
+    { label: "Audiências no mês", value: null, note: "Disponível na Etapa 4" },
+  ];
 
   return (
     <div className="anim-page mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-4 py-8 sm:px-6 lg:gap-7 lg:px-10 lg:py-10">
       <Greeting firstName={session.me.firstName} />
 
       <section aria-label="Indicadores" className="grid grid-cols-2 overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface lg:grid-cols-4">
-        {KPIS.map((k, i) => (
-          <div
-            key={k.label}
-            className={[
-              "flex flex-col gap-2 px-5 py-5 sm:px-6",
-              i % 2 === 1 ? "border-l border-line" : "",
-              i >= 2 ? "border-t border-line lg:border-t-0" : "",
-              i === 2 ? "lg:border-l" : "",
-            ].join(" ")}
-          >
-            <span className="text-[13px] text-text-2">{k.label}</span>
-            <span className="text-[30px] font-semibold leading-none tracking-[-0.02em] text-text-2/70" aria-label="Sem dados ainda">—</span>
-            <span className="text-[12px] text-text-2">Disponível na Etapa {k.stage}</span>
-          </div>
-        ))}
+        {kpis.map((k, i) => {
+          const cls = [
+            "flex flex-col gap-2 px-5 py-5 sm:px-6",
+            i % 2 === 1 ? "border-l border-line" : "",
+            i >= 2 ? "border-t border-line lg:border-t-0" : "",
+            i === 2 ? "lg:border-l" : "",
+          ].join(" ");
+          const body = (
+            <>
+              <span className="text-[13px] text-text-2">{k.label}</span>
+              {k.value == null ? (
+                <span className="text-[30px] font-semibold leading-none tracking-[-0.02em] text-text-2/70" aria-label="Sem dados ainda">—</span>
+              ) : (
+                <span className="text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums">{k.value}</span>
+              )}
+              <span className="text-[12px] text-text-2">{k.note}</span>
+            </>
+          );
+          return k.href ? (
+            <Link key={k.label} href={k.href} className={`${cls} transition-colors hover:bg-surface-2`}>{body}</Link>
+          ) : (
+            <div key={k.label} className={cls}>{body}</div>
+          );
+        })}
       </section>
 
       <div className="grid gap-6 md:grid-cols-2">
         <Panel title="Próximos prazos">
-          <EmptyState icon={Clock} title="Nenhum prazo cadastrado" description="Os prazos aparecem aqui em ordem de vencimento, com destaque para os que vencem hoje." />
+          <EmptyState icon={Clock} title="Prazos chegam na Etapa 4" description="Os prazos aparecem aqui em ordem de vencimento, com destaque para os que vencem hoje." />
         </Panel>
         <Panel title="Agenda">
           <MiniCalendar />
@@ -50,10 +98,31 @@ export default async function Overview({ params }: { params: Promise<{ escritori
 
       <div className="grid gap-6 md:grid-cols-2">
         <Panel title="Financeiro do mês">
-          <EmptyState icon={Wallet} title="Sem lançamentos" description="Receitas, despesas e honorários pendentes do mês aparecem aqui, com o gráfico dos últimos seis meses." />
+          <EmptyState icon={Wallet} title="Financeiro chega na Etapa 5" description="Receitas, despesas e honorários pendentes do mês aparecem aqui, com o gráfico dos últimos seis meses." />
         </Panel>
         <Panel title="Atividades recentes">
-          <EmptyState icon={Activity} title="Nenhuma atividade ainda" description="Cadastros, documentos anexados e prazos cumpridos pela equipe ficam registrados aqui." />
+          {acts.length ? (
+            <ul className="-mx-2 flex flex-col">
+              {acts.map((a, i) => {
+                const Icon = ICONS[a.icon];
+                return (
+                  <li key={i}>
+                    <Link href={a.href} className="flex items-start gap-3 rounded-lg px-2 py-2.5 hover:bg-surface-2">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-accent-soft text-accent-text">
+                        <Icon className="size-4" strokeWidth={1.8} aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 text-[14px]">{a.text}</span>
+                        <span className="text-[12px] text-text-2">{relativeTime(a.at)}</span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <EmptyState icon={Activity} title="Nenhuma atividade ainda" description="Cadastros, documentos e andamentos da equipe aparecem aqui." />
+          )}
         </Panel>
       </div>
     </div>

@@ -127,6 +127,44 @@ select pg_temp.expect_error('select * from public.offices', 'anônimo ler escrit
 select pg_temp.expect_error($$select public.create_office('X', 'xx-anon')$$, 'anônimo criar escritório');
 reset role;
 
+
+-- 8b) Etapa 3: clientes, processos e documentos
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+insert into public.clients (office_id, name, document) values (:'office_a', 'Cliente do A', '52998224725') returning id as client_a \gset
+insert into public.cases (office_id, client_id, title, number) values (:'office_a', :'client_a', 'Inventário', '00012345620268060001') returning id as case_a \gset
+insert into public.case_updates (office_id, case_id, description) values (:'office_a', :'case_a', 'Petição inicial protocolada');
+insert into public.documents (office_id, client_id, case_id, name, storage_path, size_bytes) values (:'office_a', :'client_a', :'case_a', 'procuracao.pdf', :'office_a' || '/x/procuracao.pdf', 100);
+select pg_temp.expect_count($$select * from public.clients where created_by = '00000000-0000-0000-0000-00000000000a'$$, 1, 'autor preenchido pelo banco');
+select pg_temp.expect_count($$select * from public.search_office('$$ || :'office_a' || $$', 'invent')$$, 1, 'busca encontra o processo');
+select pg_temp.expect_count($$select * from public.search_office('$$ || :'office_a' || $$', '529.982')$$, 1, 'busca por CPF');
+-- Ana não grava no escritório B nem liga processo a cliente de outro escritório
+select pg_temp.expect_error($$insert into public.clients (office_id, name) values ('$$ || :'office_b' || $$', 'Intruso')$$, 'cliente no escritório alheio');
+reset role;
+insert into public.clients (office_id, name) values (:'office_b', 'Cliente do B') returning id as client_b \gset
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+select pg_temp.expect_error($$insert into public.cases (office_id, client_id, title) values ('$$ || :'office_a' || $$', '$$ || :'client_b' || $$', 'Cruzado')$$, 'processo com cliente de outro escritório');
+select pg_temp.expect_error($$update public.clients set office_id = '$$ || :'office_b' || $$' where id = '$$ || :'client_a' || $$'$$, 'mover cliente de escritório');
+select pg_temp.expect_error($$insert into public.documents (office_id, name, storage_path, size_bytes) values ('$$ || :'office_a' || $$', 'x', '$$ || :'office_b' || $$/x.pdf', 1)$$, 'documento apontando para pasta de outro escritório');
+select pg_temp.expect_count($$select * from public.clients$$, 1, 'Ana vê só os clientes do A');
+select pg_temp.expect_count($$select * from public.search_office('$$ || :'office_b' || $$', 'cliente')$$, 0, 'busca no escritório alheio não traz nada');
+reset role;
+-- Carla (estagiária) cadastra, mas não exclui
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c', 'c@teste.dev');
+insert into public.clients (office_id, name) values (:'office_a', 'Cliente da Carla');
+select pg_temp.expect_error($$update public.clients set deleted_at = now() where id = '$$ || :'client_a' || $$'$$, 'estagiária excluir cliente');
+select pg_temp.expect_count($$select * from public.cases$$, 1, 'estagiária vê processos do escritório');
+reset role;
+-- Arquivos no Storage
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c', 'c@teste.dev');
+insert into storage.objects (bucket_id, name) values ('office-files', :'office_a' || '/x/peticao.pdf');
+select pg_temp.expect_error($$insert into storage.objects (bucket_id, name) values ('office-files', '$$ || :'office_b' || $$/x/a.pdf')$$, 'arquivo na pasta de outro escritório');
+reset role;
+-- Titular exclui (suave) e o cliente some da busca
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+update public.clients set deleted_at = now() where name = 'Cliente da Carla';
+select pg_temp.expect_count($$select * from public.search_office('$$ || :'office_a' || $$', 'carla')$$, 0, 'excluído some da busca');
+reset role;
+
 -- 9) Apagar um escritório (painel do Supabase) funciona em cascata
 delete from public.offices where slug = 'escritorio-b';
 do $$ begin if exists (select 1 from public.office_members where office_id not in (select id from public.offices)) then raise exception 'FALHA: cascata'; end if; end $$;

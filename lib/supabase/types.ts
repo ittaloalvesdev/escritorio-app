@@ -43,3 +43,38 @@ export const ROLE_LABEL: Record<OfficeRole, string> = {
   estagiario: "Estagiário",
   financeiro: "Financeiro",
 };
+
+export type ClientKind = "pf" | "pj";
+export type CaseStatus = "ativo" | "suspenso" | "arquivado" | "encerrado";
+export type CaseSide = "ativo" | "passivo" | "terceiro" | "interessado";
+export type PartyRole = "autor" | "reu" | "terceiro" | "outro";
+
+export type ClientRow = {
+  id: string; office_id: string; kind: ClientKind; name: string; document: string | null; email: string | null;
+  phone: string | null; phone2: string | null; birth_date: string | null; profession: string | null; marital_status: string | null;
+  rg: string | null; contact_name: string | null; cep: string | null; street: string | null; number: string | null;
+  complement: string | null; district: string | null; city: string | null; uf: string | null; origin: string | null;
+  notes: string | null; lgpd_consent_at: string | null; responsible_id: string | null; created_at: string; updated_at: string;
+};
+
+export type CaseRow = {
+  id: string; office_id: string; client_id: string; number: string | null; title: string; court: string | null;
+  court_unit: string | null; area: string | null; action_class: string | null; side: CaseSide | null; opposing_party: string | null;
+  value_cents: number | null; status: CaseStatus; started_on: string | null; notes: string | null; responsible_id: string | null;
+  created_at: string; updated_at: string;
+};
+
+export type DocumentRow = {
+  id: string; office_id: string; client_id: string | null; case_id: string | null; name: string; storage_path: string;
+  size_bytes: number; mime_type: string | null; created_at: string; created_by: string | null;
+};
+
+export const STATUS_LABEL: Record<CaseStatus, string> = { ativo: "Ativo", suspenso: "Suspenso", arquivado: "Arquivado", encerrado: "Encerrado" };
+export const SIDE_LABEL: Record<CaseSide, string> = { ativo: "Polo ativo", passivo: "Polo passivo", terceiro: "Terceiro", interessado: "Interessado" };
+export const PARTY_LABEL: Record<PartyRole, string> = { autor: "Autor", reu: "Réu", terceiro: "Terceiro", outro: "Outro" };
+
+/** O que cada papel pode fazer nos cadastros (o banco confere de novo). */
+export const canWrite = (role: OfficeRole) => role !== "financeiro";
+export const canDelete = (role: OfficeRole) => role === "titular" || role === "administrador" || role === "advogado";
+
+export const statusTone = (s: CaseStatus) => (s === "ativo" ? "success" : s === "suspenso" ? "warning" : "neutral") as "success" | "warning" | "neutral";

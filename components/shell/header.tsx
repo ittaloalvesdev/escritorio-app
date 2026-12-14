@@ -23,13 +23,13 @@ import { OfficeLogo } from "./office-brand";
 import { useMe, useMyOffices, useOffice } from "./office-context";
 
 const QUICK_CREATE = [
-  { key: "clientes", label: "Cliente" },
-  { key: "processos", label: "Processo" },
-  { key: "agenda", label: "Compromisso" },
-  { key: "prazos", label: "Prazo" },
-  { key: "tarefas", label: "Tarefa" },
-  { key: "documentos", label: "Documento" },
-  { key: "financeiro", label: "Lançamento financeiro" },
+  { key: "clientes", label: "Cliente", path: "clientes/novo" },
+  { key: "processos", label: "Processo", path: "processos/novo" },
+  { key: "documentos", label: "Documento", path: "documentos" },
+  { key: "agenda", label: "Compromisso", path: "agenda" },
+  { key: "prazos", label: "Prazo", path: "prazos" },
+  { key: "tarefas", label: "Tarefa", path: "tarefas" },
+  { key: "financeiro", label: "Lançamento financeiro", path: "financeiro" },
 ];
 
 export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
@@ -67,11 +67,11 @@ export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
           <DropdownMenuLabel>Criar</DropdownMenuLabel>
           {QUICK_CREATE.map((q) => {
             const m = MODULES.find((x) => x.key === q.key)!;
-            const ok = isAvailable(m);
+            const ok = isAvailable(m) && office.role !== "financeiro";
             return (
               <DropdownMenuItem key={q.key} disabled={!ok} asChild={ok}>
                 {ok ? (
-                  <Link href={moduleHref(office.slug, m)}>{q.label}</Link>
+                  <Link href={`/${office.slug}/${q.path}`}>{q.label}</Link>
                 ) : (
                   <>
                     <span className="flex-1">{q.label}</span>

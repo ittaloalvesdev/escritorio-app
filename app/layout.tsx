@@ -11,9 +11,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/feedback/toaster";
 
 export const metadata: Metadata = {
-  title: { default: "Escritório", template: "%s · Escritório" },
-  description: "Gestão do escritório de advocacia",
-  appleWebApp: { capable: true, title: "Escritório", statusBarStyle: "default" },
+  title: { default: "Nosso Jurídico", template: "%s · Nosso Jurídico" },
+  description: "Gestão de escritórios de advocacia",
+  appleWebApp: { capable: true, title: "Nosso Jurídico", statusBarStyle: "default" },
+  applicationName: "Nosso Jurídico",
 };
 
 export const viewport: Viewport = {

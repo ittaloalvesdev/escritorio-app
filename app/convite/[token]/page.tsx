@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Scale } from "lucide-react";
+import { ProductBrand } from "@/components/brand";
 import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL, type OfficeRole } from "@/lib/supabase/types";
 import { AcceptInviteButton } from "@/components/setup/accept-invite";
@@ -59,10 +59,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   return (
     <div data-office="padrao" className="flex min-h-dvh flex-col bg-bg text-text">
       <main className="anim-page mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center px-6 py-12">
-        <div className="mb-8 flex items-center gap-2.5">
-          <span className="grid size-9 place-items-center rounded-[10px] bg-text text-bg"><Scale className="size-[18px]" strokeWidth={1.8} aria-hidden /></span>
-          <span className="text-[17px] font-semibold">Escritório</span>
-        </div>
+        <div className="mb-8"><ProductBrand /></div>
         {body}
       </main>
     </div>
