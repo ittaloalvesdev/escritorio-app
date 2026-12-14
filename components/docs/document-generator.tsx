@@ -42,7 +42,7 @@ export function DocumentGenerator({ open, onOpenChange, officeId, clients, cases
   }
   async function generate() {
     setBusy(true); setError(undefined);
-    const r = await createDocument({ officeId, template: v.template, clientId: v.clientId, caseId: v.caseId || null, contractId: preset?.contractId ?? null, text });
+    const r = await createDocument({ officeId, template: v.template, clientId: v.clientId, caseId: v.caseId || null, contractId: preset?.contractId ?? null, text, lawyerId: v.lawyerId || null });
     setBusy(false);
     if (!r.ok || !r.data) return setError((!r.ok && r.error) || "Não foi possível gerar.");
     setDone(r.data); setStep("pronto"); toast.success("Documento salvo nos documentos do cliente"); router.refresh();

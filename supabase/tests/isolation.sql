@@ -231,6 +231,18 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'b@teste.dev');
 select pg_temp.expect_count($$select * from public.case_updates where source = 'datajud'$$, 0, 'outro escritório não vê andamentos do A');
 reset role;
 
+-- 8f) Timbrado pessoal: só o dono grava; colegas do escritório leem; outros não
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'a@teste.dev');
+insert into storage.objects (bucket_id, name) values ('user-assets', '00000000-0000-0000-0000-00000000000a/timbrado.png');
+select pg_temp.expect_error($$insert into storage.objects (bucket_id, name) values ('user-assets', '00000000-0000-0000-0000-00000000000c/timbrado.png')$$, 'gravar timbrado na pasta de outra pessoa');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c', 'c@teste.dev');
+select pg_temp.expect_count($$select * from storage.objects where bucket_id = 'user-assets'$$, 1, 'colega do escritório lê o timbrado');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'b@teste.dev');
+select pg_temp.expect_count($$select * from storage.objects where bucket_id = 'user-assets'$$, 0, 'outro escritório não lê o timbrado');
+reset role;
+
 -- 9) Apagar um escritório (painel do Supabase) funciona em cascata
 delete from public.offices where slug = 'escritorio-b';
 do $$ begin if exists (select 1 from public.office_members where office_id not in (select id from public.offices)) then raise exception 'FALHA: cascata'; end if; end $$;

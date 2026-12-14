@@ -53,7 +53,8 @@ function lawyerQ(d: DocData) {
   const place = d.office.city ? `${d.office.city}/${d.office.uf ?? ""}` : MISSING("cidade do escritório");
   return `**${d.lawyer.name.toUpperCase()}**, advogado(a) inscrito(a) na ${d.lawyer.oab ?? MISSING("OAB/UF e número")}, com escritório profissional em ${place}${d.lawyer.email || d.office.email ? `, e-mail ${d.lawyer.email || d.office.email}` : ""}`;
 }
-const dateLine = (d: DocData) => `> ${d.office.city ?? MISSING("cidade")}/${d.office.uf ?? ""}, ${d.date.getDate()} de ${MONTHS[d.date.getMonth()]} de ${d.date.getFullYear()}.`;
+const place = (d: DocData) => (d.office.city ? `${d.office.city}${d.office.uf ? `/${d.office.uf}` : ""}` : MISSING("cidade"));
+const dateLine = (d: DocData) => `> ${place(d)}, ${d.date.getDate()} de ${MONTHS[d.date.getMonth()]} de ${d.date.getFullYear()}.`;
 const sign = (name: string, extra: string) => `> ______________________________________\n> **${name.toUpperCase()}**\n> ${extra}`;
 const ORD = ["PRIMEIRA", "SEGUNDA", "TERCEIRA", "QUARTA", "QUINTA", "SEXTA", "SÉTIMA", "OITAVA", "NONA", "DÉCIMA", "DÉCIMA PRIMEIRA", "DÉCIMA SEGUNDA"];
 
@@ -118,7 +119,7 @@ export function buildText(key: TemplateKey, d: DocData): string {
     ...clause("DA RESCISÃO", "O presente contrato poderá ser rescindido por qualquer das partes, mediante comunicação por escrito. Em caso de revogação do mandato ou rescisão sem culpa do(a) CONTRATADO(A), serão devidos os honorários proporcionais aos serviços já prestados, sem prejuízo dos honorários de sucumbência."),
     ...clause("DO TÍTULO EXECUTIVO", "Este contrato constitui título executivo extrajudicial, nos termos do art. 24 da Lei nº 8.906/1994."),
     ...clause("DA PROTEÇÃO DE DADOS", "O(A) CONTRATANTE autoriza o tratamento de seus dados pessoais pelo(a) CONTRATADO(A) exclusivamente para a execução deste contrato e o exercício regular de direitos em processo judicial ou administrativo, nos termos da Lei nº 13.709/2018 (LGPD)."),
-    ...clause("DO FORO", `Fica eleito o foro da comarca de ${d.office.city ?? MISSING("cidade")}/${d.office.uf ?? ""} para dirimir quaisquer dúvidas oriundas do presente contrato.`),
+    ...clause("DO FORO", `Fica eleito o foro da comarca de ${place(d)} para dirimir quaisquer dúvidas oriundas do presente contrato.`),
     "E, por estarem assim justas e contratadas, as partes assinam o presente instrumento em duas vias de igual teor e forma, na presença de duas testemunhas.",
     dateLine(d),
     sign(c.name, `CONTRATANTE · ${docLine}`),

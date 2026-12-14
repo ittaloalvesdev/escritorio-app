@@ -12,6 +12,8 @@ import { FormError } from "@/components/auth/form-bits";
 import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
 import { toast } from "@/components/feedback/toaster";
 import { OfficeFields, type Errors, type OfficeValues } from "./forms";
+import { LetterheadManager } from "@/components/docs/letterhead-manager";
+import type { Margins } from "@/lib/docs/letterhead-import";
 import { LogoUploader } from "./logo-uploader";
 import { AreasPicker, PresetPicker } from "./pickers";
 import { InviteForm } from "./invite-form";
@@ -97,10 +99,8 @@ export function OfficeSettings({
         </div>
       </Section>
 
-      <Section title="Papel timbrado" description="Usado nos contratos, procurações e declarações gerados pelo sistema. Envie a imagem da página A4 inteira (PNG ou JPG, em pé), com o cabeçalho e o rodapé do escritório.">
-        <div className="max-w-xs">
-          <LogoUploader officeId={office.id} kind="letterhead" label="Página timbrada" hint={letterheadUrl ? "Personalizado." : "Sem imagem própria: usamos o padrão do escritório, se houver."} initialUrl={letterheadUrl} />
-        </div>
+      <Section title="Papel timbrado do escritório" description="Usado nos documentos de quem não enviou um timbrado pessoal.">
+        <LetterheadManager scope="office" officeId={office.id} initialUrl={letterheadUrl ?? null} initialMargins={(office as { letterhead_margins?: Margins | null }).letterhead_margins ?? null} fallbackNote="Sem arquivo próprio, usamos o padrão do escritório, se houver." />
       </Section>
 
       <Section title="Tema do escritório" description="Vale para todas as pessoas do escritório.">

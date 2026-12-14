@@ -62,16 +62,23 @@ export async function draftDocument(input: unknown): Promise<Result<{ text: stri
   return { ok: true, data: { text, missing: (text.match(/\[[^\]]+\]/g) ?? []).length } };
 }
 
-async function letterheadFor(supabase: Awaited<ReturnType<typeof db>>["supabase"], officeId: string): Promise<Letterhead> {
-  const { data: o } = await supabase.from("offices").select("slug, letterhead_path, theme_preset").eq("id", officeId).maybeSingle();
+type M = { top: number; right: number; bottom: number; left: number };
+async function letterheadFor(supabase: Awaited<ReturnType<typeof db>>["supabase"], officeId: string, lawyerId: string | null): Promise<Letterhead> {
+  const [{ data: o }, prof] = await Promise.all([
+    supabase.from("offices").select("slug, letterhead_path, letterhead_margins, theme_preset").eq("id", officeId).maybeSingle(),
+    lawyerId ? supabase.from("profiles").select("letterhead_path, letterhead_margins").eq("id", lawyerId).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
   const builtin = o ? BUILTIN_LETTERHEADS[o.slug as string] : undefined;
   const font = builtin?.font ?? (o?.theme_preset === "marinho" ? "Garamond" : "Times New Roman");
-  if (o?.letterhead_path) {
-    const { data } = await supabase.storage.from("office-assets").download(o.letterhead_path);
-    if (data) {
-      return { image: new Uint8Array(await data.arrayBuffer()), imageType: o.letterhead_path.toLowerCase().endsWith(".png") ? "png" : "jpg", margins: builtin?.margins ?? { top: 4.5, right: 2.5, bottom: 3.5, left: 3 }, font };
-    }
-  }
+  const fallbackMargins: M = builtin?.margins ?? { top: 4.5, right: 2.5, bottom: 3.5, left: 3 };
+  const fromStorage = async (bucket: string, path: string, margins: M | null): Promise<Letterhead | null> => {
+    const { data } = await supabase.storage.from(bucket).download(path);
+    if (!data) return null;
+    return { image: new Uint8Array(await data.arrayBuffer()), imageType: path.toLowerCase().endsWith(".png") ? "png" : "jpg", margins: margins ?? fallbackMargins, font };
+  };
+  const p = prof.data as { letterhead_path: string | null; letterhead_margins: M | null } | null;
+  if (p?.letterhead_path) { const lh = await fromStorage("user-assets", p.letterhead_path, p.letterhead_margins); if (lh) return lh; }
+  if (o?.letterhead_path) { const lh = await fromStorage("office-assets", o.letterhead_path, (o.letterhead_margins as M | null) ?? null); if (lh) return lh; }
   if (builtin) return { image: Buffer.from(builtin.jpg, "base64"), imageType: "jpg", margins: builtin.margins, font };
   return { image: null, imageType: "jpg", margins: { top: 3, right: 2, bottom: 2, left: 3 }, font };
 }
@@ -80,7 +87,7 @@ const cleanName = (s: string) => s.normalize("NFC").replace(/[^\p{L}\p{N} ._-]/g
 
 /** Gera o PDF e o Word no timbrado, guarda nos documentos do cliente e devolve os links para baixar. */
 export async function createDocument(input: unknown): Promise<Result<{ pdfUrl: string; docxUrl: string; name: string }>> {
-  const p = base.extend({ text: z.string().min(20).max(60000) }).safeParse(input);
+  const p = base.extend({ text: z.string().min(20).max(60000), lawyerId: z.string().uuid().nullable().optional() }).safeParse(input);
   if (!p.success) return { ok: false, error: "O texto do documento está vazio." };
   const v = p.data;
   const { supabase } = await db();
@@ -88,7 +95,7 @@ export async function createDocument(input: unknown): Promise<Result<{ pdfUrl: s
   if (!client) return { ok: false, error: "Cliente não encontrado." };
 
   const blocks = parse(v.text);
-  const lh = await letterheadFor(supabase, v.officeId);
+  const lh = await letterheadFor(supabase, v.officeId, v.lawyerId ?? null);
   let pdf: Uint8Array, docx: Uint8Array;
   try {
     [pdf, docx] = await Promise.all([renderPdf(blocks, lh), renderDocx(blocks, lh)]);

@@ -4,7 +4,8 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getOffice } from "@/lib/tenant/server";
+import { getMe, getOffice } from "@/lib/tenant/server";
+import { LetterheadManager } from "@/components/docs/letterhead-manager";
 import type { OfficeRole } from "@/lib/supabase/types";
 import { AppearanceSettings } from "@/components/dashboard/appearance-settings";
 import { OfficeSettings } from "@/components/setup/office-settings";
@@ -19,6 +20,9 @@ export default async function Settings({ params }: { params: Promise<{ escritori
   if (!ctx) notFound();
   const canManage = ctx.office.role === "titular" || ctx.office.role === "administrador";
   const supabase = await createClient();
+  const session = await getMe();
+  const { data: myProfile } = session ? await supabase.from("profiles").select("letterhead_path, letterhead_margins").eq("id", session.me.id).maybeSingle() : { data: null };
+  const myLetterheadUrl = myProfile?.letterhead_path ? (await supabase.storage.from("user-assets").createSignedUrl(myProfile.letterhead_path, 3600)).data?.signedUrl ?? null : null;
 
   let manage: React.ReactNode = null;
   let holidaysBlock: React.ReactNode = null;
@@ -74,6 +78,14 @@ export default async function Settings({ params }: { params: Promise<{ escritori
         <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <p className="text-[13px] text-text-2">Automático segue o modo claro ou escuro do seu aparelho. Fica salvo na sua conta.</p>
           <AppearanceSettings />
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="px-1 text-[17px] font-semibold">Meu papel timbrado</h2>
+        <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:p-6">
+          <LetterheadManager scope="me" officeId={ctx.office.id} initialUrl={myLetterheadUrl} initialMargins={myProfile?.letterhead_margins ?? null}
+            fallbackNote="Sem arquivo seu, os documentos que você assina usam o timbrado do escritório." />
         </div>
       </section>
 
