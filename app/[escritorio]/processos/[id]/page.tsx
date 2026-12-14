@@ -15,6 +15,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { DeleteButton } from "@/components/ui/delete-button";
 import { CaseUpdates } from "@/components/cases/case-updates";
 import { ChatView } from "@/components/chat/chat-view";
+import { NotifyClientButton } from "@/components/messages/message-tools";
 import { PartnerThread, ShareCaseButton } from "@/components/partners/partner-client";
 import type { PartnerComment } from "@/modules/partners/actions";
 import type { Msg } from "@/modules/chat/actions";
@@ -93,6 +94,7 @@ export default async function CasePage({ params, searchParams }: { params: P; se
                 redirectTo={`/${ctx.office.slug}/processos`}
               />
             ) : null}
+            {writable ? <NotifyClientButton officeId={ctx.office.id} caseId={k.id} /> : null}
             {canShare ? <ShareCaseButton caseId={k.id} partners={activePartners} current={myShare ? { partnershipId: myShare.partnership_id as string, fee: myShare.fee_split_percent == null ? null : Number(myShare.fee_split_percent), docs: !!myShare.share_documents } : null} /> : null}
             {writable ? <Link href={`${base}/editar`} className={buttonVariants({ variant: "secondary" })}><Pencil />Editar</Link> : null}
           </>
