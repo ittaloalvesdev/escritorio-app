@@ -12,6 +12,8 @@ import { Greeting } from "@/components/dashboard/greeting";
 import { CountUp } from "@/components/dashboard/count-up";
 import { TodayTasks, type DashTask } from "@/components/dashboard/today-tasks";
 import { officePeople } from "@/lib/data/people";
+import { BirthdaysCard, type Bday } from "@/components/dashboard/birthdays";
+import { daysToBirthday, turningAge } from "@/lib/messages/occasions";
 import { MiniCalendar } from "@/components/dashboard/mini-calendar";
 import { Panel } from "@/components/dashboard/panel";
 import { EmptyState } from "@/components/feedback/empty-state";
@@ -73,7 +75,17 @@ export default async function Overview({ params }: { params: Promise<{ escritori
   ]);
   const toDash = (rows: unknown[] | null): DashTask[] => ((rows ?? []) as (DashTask & { case: { title: string } | null })[]).map(({ case: c, ...t }) => ({ ...t, case_title: c?.title ?? null }));
   const focus = [...toDash(focusOpen.data), ...toDash(focusDone.data)];
-  const people = await officePeople(office);
+  const [people, bdayClients, bdaySent] = await Promise.all([
+    officePeople(office),
+    supabase.from("clients").select("id, name, phone, birth_date").eq("office_id", office).is("deleted_at", null).not("birth_date", "is", null).limit(5000),
+    supabase.from("client_messages").select("client_id").eq("office_id", office).eq("kind", "aniversario").gte("created_at", new Date(Date.now() - 20 * 86400000).toISOString()),
+  ]);
+  const sentIds = new Set((bdaySent.data ?? []).map((m) => m.client_id as string));
+  const birthdays: Bday[] = (bdayClients.data ?? []).map((c) => {
+    const n = daysToBirthday(c.birth_date as string)!;
+    return { id: c.id as string, name: c.name as string, phone: c.phone as string | null, birth: c.birth_date as string, in: n, age: turningAge(c.birth_date as string, n), sent: n <= 1 && sentIds.has(c.id as string) };
+  }).filter((b) => b.in <= 30).sort((a, b) => a.in - b.in || a.name.localeCompare(b.name));
+  const bdayToday = birthdays.filter((b) => b.in === 0).length;
   const workload = people.filter((p) => p.active).map((p) => {
     const mineT = (teamTasks.data ?? []).filter((t) => t.assignee_id === p.id);
     return { ...p, open: mineT.length, late: mineT.filter((t) => t.due_date && (t.due_date as string) < today).length };
@@ -134,6 +146,7 @@ export default async function Overview({ params }: { params: Promise<{ escritori
     openToday ? `${openToday} ${openToday === 1 ? "tarefa" : "tarefas"}` : null,
     (todayDeadlines.data ?? []).length ? `${(todayDeadlines.data ?? []).length} ${(todayDeadlines.data ?? []).length === 1 ? "prazo" : "prazos"}` : null,
     (todayEvents.data ?? []).length ? `${(todayEvents.data ?? []).length} ${(todayEvents.data ?? []).length === 1 ? "compromisso" : "compromissos"}` : null,
+    bdayToday ? `${bdayToday} ${bdayToday === 1 ? "aniversariante" : "aniversariantes"}` : null,
   ].filter(Boolean);
   const writable = canWrite(ctx.office.role);
   const quick = [
@@ -203,7 +216,10 @@ export default async function Overview({ params }: { params: Promise<{ escritori
               <div className="flex items-center gap-3 rounded-[14px] bg-surface-2 p-4 text-[14px] text-text-2"><CalendarDays className="size-5 shrink-0" />Sem compromissos nem prazos hoje.</div>
             )}
           </section>
-          <section className="nj-card rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:p-6" style={{ animationDelay: "320ms" }}>
+          <section className="nj-card rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:p-6" style={{ animationDelay: "300ms" }}>
+            <BirthdaysCard officeId={office} slug={s} list={birthdays} signature={session.me.fullName} />
+          </section>
+          <section className="nj-card rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:p-6" style={{ animationDelay: "340ms" }}>
             <div className="mb-4 flex items-baseline justify-between"><h2 className="text-[17px] font-semibold">Tarefas da equipe</h2><Link href={`/${s}/tarefas`} className="text-[13px] text-accent-text hover:underline">Quadro</Link></div>
             <ul className="flex flex-col gap-3">
               {workload.slice(0, 6).map((w) => (

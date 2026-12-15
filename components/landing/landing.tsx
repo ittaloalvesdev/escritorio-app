@@ -27,7 +27,7 @@ const FAQ = [
 
 export function Landing() {
   return (
-    <div className="min-h-dvh overflow-x-hidden bg-[#f6f8fc] text-[#0b1f3a]" style={{ ["--accent" as string]: "#2f6bff" }}>
+    <div className="lp min-h-dvh overflow-x-hidden bg-[#f6f8fc] text-[#0b1f3a]" style={{ ["--accent" as string]: "#2f6bff" }}>
       {/* Navegação */}
       <header className="sticky top-0 z-30 border-b border-[#0b1f3a]/5 bg-[#f6f8fc]/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-5">
@@ -49,7 +49,7 @@ export function Landing() {
         <div className="relative mx-auto grid max-w-[1200px] items-center gap-12 px-5 pb-20 pt-16 lg:grid-cols-[1.05fr_1fr] lg:pt-24">
           <div>
             <span className="nj-card inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-[13px] font-semibold text-[#2f6bff] shadow-[0_6px_20px_rgba(11,31,58,.08)]"><Sparkles className="size-4" />Feito para a advocacia brasileira</span>
-            <h1 className="nj-word mt-6 text-[44px] font-extrabold leading-[1.02] tracking-[-0.045em] sm:text-[64px]">Seu escritório de advocacia, <span className="bg-gradient-to-r from-[#0b1f3a] to-[#2f6bff] bg-clip-text text-transparent">inteiro.</span></h1>
+            <h1 className="nj-word mt-6 text-[44px] font-extrabold leading-[1.02] tracking-[-0.045em] sm:text-[64px]">Seu escritório de advocacia, <span className="lp-grad bg-gradient-to-r from-[#0b1f3a] to-[#2f6bff] bg-clip-text text-transparent">inteiro.</span></h1>
             <p className="nj-word mt-6 max-w-[540px] text-[18px] leading-relaxed text-[#3a4a62]" style={{ animationDelay: ".15s" }}>Clientes, processos, prazos, agenda, documentos, financeiro e equipe em um só lugar, com os andamentos chegando direto do tribunal.</p>
             <BrandShowcaseWords />
             <div className="nj-word mt-8 flex flex-wrap gap-3" style={{ animationDelay: ".3s" }}>
@@ -65,7 +65,7 @@ export function Landing() {
               <div className="flex items-center gap-3"><BrandMark size={30} /><span className="text-[13px] font-semibold tracking-[.18em] text-[#6b7a90]">DUARTE ADVOCACIA</span></div>
               <p className="mt-5 text-[26px] font-extrabold tracking-[-0.03em]">Bom dia, Dra. Helena</p>
               <div className="mt-4 grid grid-cols-3 gap-3">
-                {[["Processos", "48", "#2f6bff"], ["Clientes", "126", "#0b1f3a"], ["Prazos", "7", "#e5484d"]].map(([l, v, c], i) => (
+                {[["Processos", "48", "#2f6bff"], ["Clientes", "126", "currentColor"], ["Prazos", "7", "#e5484d"]].map(([l, v, c], i) => (
                   <div key={l} className="nj-card rounded-2xl bg-[#f3f6fb] p-4" style={{ animationDelay: `${0.4 + i * 0.12}s` }}><p className="text-[12px] text-[#6b7a90]">{l}</p><p className="mt-1 text-[32px] font-extrabold" style={{ color: c }}>{v}</p></div>
                 ))}
               </div>
@@ -130,7 +130,7 @@ export function Landing() {
                     <div className="w-1/3 p-3" style={{ background: side }}><span className="block size-6 rounded-md" style={{ background: acc }} />{[0, 1, 2, 3].map((k) => <span key={k} className="mt-2.5 block h-2 rounded" style={{ background: txt, opacity: k ? 0.15 : 0.35, width: `${80 - k * 10}%` }} />)}</div>
                     <div className="flex-1 p-3"><span className="block text-[13px] font-extrabold">Bom dia</span><div className="mt-2 grid grid-cols-2 gap-1.5">{[0, 1].map((k) => <span key={k} className="block h-12 rounded-lg" style={{ background: n === "Escuro" ? "#2c2c2e" : "#fff" }} />)}</div><span className="mt-2 block h-6 rounded-lg" style={{ background: acc, opacity: .9 }} /></div>
                   </div>
-                  <p className="bg-white px-4 py-3 text-[14px] font-semibold">{n}</p>
+                  <p className="lp-label bg-white px-4 py-3 text-[14px] font-semibold">{n}</p>
                 </div>
               </Reveal>
             ))}
@@ -159,7 +159,7 @@ export function Landing() {
       </section>
 
       {/* Segurança */}
-      <section id="seguranca" className="scroll-mt-20 bg-[#0b1f3a] py-24 text-white">
+      <section id="seguranca" className="lp-sec scroll-mt-20 bg-[#0b1f3a] py-24 text-white">
         <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-5 lg:grid-cols-2">
           <Reveal>
             <h2 className="text-[38px] font-extrabold leading-[1.08] tracking-[-0.035em] sm:text-[48px]">Sigilo profissional levado a sério.</h2>
@@ -202,7 +202,7 @@ export function Landing() {
             <h2 className="relative mt-6 text-[36px] font-extrabold tracking-[-0.035em] sm:text-[48px]">Pronto para organizar o escritório?</h2>
             <p className="relative mx-auto mt-3 max-w-[560px] text-[17px] text-white/75">Fale com a gente e receba seu código de acesso.</p>
             <div className="relative mt-8 flex flex-wrap justify-center gap-3">
-              <a href={CONTACT} className="rounded-full bg-white px-6 py-3.5 text-[16px] font-semibold text-[#0b1f3a]">Quero contratar</a>
+              <a href={CONTACT} className="lp-keep rounded-full bg-white px-6 py-3.5 text-[16px] font-semibold text-[#0b1f3a]">Quero contratar</a>
               <Link href="/entrar" className="rounded-full bg-white/10 px-6 py-3.5 text-[16px] font-semibold ring-1 ring-white/25">Entrar</Link>
             </div>
           </div>

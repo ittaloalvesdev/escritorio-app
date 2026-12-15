@@ -36,3 +36,19 @@ export const firstName = (name: string) => {
 };
 export const fill = (text: string, name: string, signature: string) => text.replaceAll("{nome}", firstName(name)).replaceAll("{assinatura}", signature);
 export const waLink = (phone: string | null, text: string) => (phone ? `https://wa.me/55${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`);
+
+/** Dias até o próximo aniversário (0 = hoje), no fuso de Fortaleza. */
+export function daysToBirthday(birth: string | null, now = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Fortaleza" }))) {
+  if (!birth) return null;
+  const [, m, d] = birth.split("-").map(Number);
+  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let next = new Date(now.getFullYear(), m - 1, d);
+  if (next < t0) next = new Date(now.getFullYear() + 1, m - 1, d);
+  return Math.round((next.getTime() - t0.getTime()) / 86400000);
+}
+
+/** Idade que a pessoa completa no próximo aniversário. */
+export function turningAge(birth: string, inDays: number) {
+  const now = new Date(Date.now() + inDays * 86400000);
+  return now.getFullYear() - Number(birth.slice(0, 4));
+}

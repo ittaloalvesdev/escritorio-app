@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getMe, getOffice } from "@/lib/tenant/server";
 import { canWrite } from "@/lib/supabase/types";
-import { OCCASIONS, upcomingOccasions } from "@/lib/messages/occasions";
+import { daysToBirthday, OCCASIONS, upcomingOccasions } from "@/lib/messages/occasions";
 import { PageBody, PageHeader } from "@/components/ui/page";
 import { Panel } from "@/components/dashboard/panel";
 import { NoAccess } from "@/components/ui/no-access";
@@ -27,15 +27,6 @@ export default async function MessagesPage({ params, searchParams }: { params: P
   ]);
   const last = new Map<string, string>();
   for (const h of history ?? []) if (!last.has(h.client_id as string)) last.set(h.client_id as string, h.created_at as string);
-  const now = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Fortaleza" }));
-  const daysToBirthday = (b: string | null) => {
-    if (!b) return null;
-    const [, m, d] = b.split("-").map(Number);
-    let next = new Date(now.getFullYear(), m - 1, d);
-    const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    if (next < t0) next = new Date(now.getFullYear() + 1, m - 1, d);
-    return Math.round((next.getTime() - t0.getTime()) / 86400000);
-  };
   const all = (clients ?? []).map((c) => ({ id: c.id as string, name: c.name as string, phone: c.phone as string | null, email: c.email as string | null, birth: c.birth_date as string | null, sentAt: last.get(c.id as string) ?? null }));
   const birthdays = all.map((c) => ({ ...c, in: daysToBirthday(c.birth) })).filter((c) => c.in != null && c.in <= 30).sort((a, b) => a.in! - b.in!);
   const list = occ === "aniversario" ? birthdays : all;

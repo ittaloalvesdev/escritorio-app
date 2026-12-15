@@ -106,3 +106,28 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .nj-blob-a, .nj-blob-b, .nj-float, .nj-card, .nj-word, .nj-bar, .nj-pulse { animation: none !important; }
 }
+
+/* Página inicial pública (landing) no modo escuro */
+.lp { color-scheme: light; }
+[data-theme="dark"] .lp { color-scheme: dark; background-color: #07111f; color: #eaf0f9; }
+[data-theme="dark"] .lp .bg-white:not(.lp-keep) { background-color: #0f1e36; }
+[data-theme="dark"] .lp .bg-\[\#f6f8fc\]\/80 { background-color: rgb(7 17 31 / .8); }
+[data-theme="dark"] .lp .bg-\[\#f3f6fb\] { background-color: #182a48; }
+[data-theme="dark"] .lp .bg-\[\#e8f0ff\] { background-color: rgb(47 107 255 / .2); color: #8fb1ff; }
+[data-theme="dark"] .lp .bg-\[\#0b1f3a\]:not(.lp-sec) { background-color: #1d3d74; }
+[data-theme="dark"] .lp .lp-sec { background-color: #0b1a30; }
+[data-theme="dark"] .lp .text-\[\#0b1f3a\]:not(.lp-keep):not(.bg-\[\#e3b866\]) { color: #eaf0f9; }
+[data-theme="dark"] .lp .text-\[\#3a4a62\],
+[data-theme="dark"] .lp .text-\[\#5a6a80\],
+[data-theme="dark"] .lp .text-\[\#6b7a90\] { color: #a6b5cc; }
+[data-theme="dark"] .lp .hover\:text-\[\#0b1f3a\]:hover { color: #ffffff; }
+[data-theme="dark"] .lp .hover\:bg-white:hover { background-color: rgb(255 255 255 / .08); }
+[data-theme="dark"] .lp .text-\[\#e8f0ff\] { color: rgb(255 255 255 / .07); }
+[data-theme="dark"] .lp .text-\[\#2f6bff\] { color: #7ea4ff; }
+[data-theme="dark"] .lp .bg-\[\#d9fdd3\] { background-color: #1f4d34; color: #e7f8ec; }
+[data-theme="dark"] .lp .border-\[\#0b1f3a\]\/5 { border-color: rgb(255 255 255 / .07); }
+[data-theme="dark"] .lp .ring-\[\#0b1f3a\]\/5 { --tw-ring-color: rgb(255 255 255 / .07); }
+[data-theme="dark"] .lp .lp-grad { background-image: linear-gradient(to right, #ffffff, #6f9bff); }
+[data-theme="dark"] .lp .lp-label { background-color: #0f1e36; }
+[data-theme="dark"] .lp .nj-blob-a { opacity: .22; }
+[data-theme="dark"] .lp .nj-blob-b { opacity: .14; }
