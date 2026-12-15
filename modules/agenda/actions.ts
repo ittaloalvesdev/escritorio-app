@@ -220,3 +220,24 @@ export async function revokeCalendarLink(): Promise<Result> {
   await supabase.from("calendar_tokens").delete().eq("user_id", user.id);
   return { ok: true };
 }
+
+/** Importa tarefas de outro quadro (ex.: Trello). Ignora títulos que já existem em aberto. */
+export async function importTasks(input: unknown): Promise<Result<{ created: number; skipped: number }>> {
+  const p = z.object({
+    officeId: z.string().uuid(),
+    tasks: z.array(TaskInput.omit({ id: true, officeId: true })).min(1).max(300),
+  }).safeParse(input);
+  if (!p.success) return { ok: false, error: "Arquivo com dados inválidos." };
+  const { supabase, user } = await db();
+  if (!user) return { ok: false, error: "Entre novamente." };
+  const { data: open } = await supabase.from("tasks").select("title").eq("office_id", p.data.officeId).is("deleted_at", null).limit(5000);
+  const seen = new Set((open ?? []).map((t) => (t.title as string).trim().toLowerCase()));
+  const rows = p.data.tasks.filter((t) => { const k = t.title.trim().toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
+    .map((t) => ({ ...t, office_id: p.data.officeId, done_at: t.status === "feita" ? new Date().toISOString() : null }));
+  if (rows.length) {
+    const { error } = await supabase.from("tasks").insert(rows);
+    if (error) return { ok: false, error: dbError(error.message) };
+  }
+  refresh();
+  return { ok: true, data: { created: rows.length, skipped: p.data.tasks.length - rows.length } };
+}

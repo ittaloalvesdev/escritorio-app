@@ -19,6 +19,7 @@ export type Me = {
   firstName: string;
   fullName: string;
   initials: string;
+  palette?: import("@/lib/theme/palette").Palette | null;
 };
 
 export type OfficeLink = { slug: string; name: string };

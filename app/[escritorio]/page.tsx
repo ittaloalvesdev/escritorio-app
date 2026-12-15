@@ -159,7 +159,7 @@ export default async function Overview({ params }: { params: Promise<{ escritori
   return (
     <div className="anim-page mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
       {/* Destaque do dia */}
-      <section className="nj-card relative overflow-hidden rounded-[28px] p-6 text-white sm:p-8" style={{ background: "linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 55%, #000) 100%)" }}>
+      <section className="nj-card relative overflow-hidden rounded-[28px] p-6 text-white sm:p-8" style={{ background: "linear-gradient(135deg, var(--hero, var(--accent)) 0%, color-mix(in srgb, var(--hero, var(--accent)) 55%, #000) 100%)" }}>
         <div aria-hidden className="nj-blob-a absolute -right-24 -top-24 size-[340px] rounded-full bg-white/20 blur-[80px]" />
         <div aria-hidden className="nj-blob-b absolute -bottom-32 left-1/3 size-[300px] rounded-full bg-[#e3b866]/25 blur-[90px]" />
         <div className="relative flex flex-wrap items-end justify-between gap-6">

@@ -30,3 +30,17 @@ export async function setAvatar(path: string | null) {
   revalidatePath("/[escritorio]", "layout");
   return { ok: true as const };
 }
+
+/** Paleta pessoal (cor principal + tom de fundo). null volta às cores do escritório. */
+export async function savePalette(input: unknown) {
+  const { parsePalette } = await import("@/lib/theme/palette");
+  const palette = input === null ? null : parsePalette(input);
+  if (input !== null && !palette) return { ok: false as const };
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return { ok: false as const };
+  const { error } = await supabase.auth.updateUser({ data: { palette } });
+  if (error) return { ok: false as const };
+  revalidatePath("/[escritorio]", "layout");
+  return { ok: true as const };
+}

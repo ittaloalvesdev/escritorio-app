@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMe, getOffice } from "@/lib/tenant/server";
 import { LetterheadManager } from "@/components/docs/letterhead-manager";
 import { AvatarUploader } from "@/components/setup/avatar-uploader";
+import { PaletteSettings } from "@/components/setup/palette-settings";
 import { officePeople } from "@/lib/data/people";
 import type { OfficeRole } from "@/lib/supabase/types";
 import { AppearanceSettings } from "@/components/dashboard/appearance-settings";
@@ -82,6 +83,15 @@ export default async function Settings({ params }: { params: Promise<{ escritori
           <AppearanceSettings />
         </div>
       </section>
+
+      {session ? (
+        <section id="cores" className="flex scroll-mt-20 flex-col gap-3">
+          <h2 className="px-1 text-[17px] font-semibold">Minhas cores</h2>
+          <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:p-6">
+            <PaletteSettings initial={session.me.palette ?? null} officeTheme={ctx.office.theme} officeName={ctx.office.name} />
+          </div>
+        </section>
+      ) : null}
 
       {session ? (
         <section className="flex flex-col gap-3">

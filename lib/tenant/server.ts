@@ -3,6 +3,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { OfficeRole, OfficeRow, Profile } from "@/lib/supabase/types";
 import { initials } from "@/lib/utils/br";
+import { parsePalette } from "@/lib/theme/palette";
 import { brandStyleFor, type Me, type Office, type OfficeLink } from "./offices";
 
 const LOGO_TTL = 60 * 60; // links assinados valem 1 hora
@@ -17,7 +18,7 @@ export const getMe = cache(async (): Promise<{ me: Me; profile: Profile } | null
   const full = profile.full_name?.trim() || auth.user.email || "";
   const first = profile.preferred_name?.trim() || full.split(/\s+/)[0] || "";
   return {
-    me: { id: auth.user.id, email: auth.user.email ?? "", fullName: full, firstName: first, initials: initials(full) },
+    me: { id: auth.user.id, email: auth.user.email ?? "", fullName: full, firstName: first, initials: initials(full), palette: parsePalette(auth.user.user_metadata?.palette) },
     profile,
   };
 });

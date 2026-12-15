@@ -6,6 +6,7 @@ import { canDelete, canWrite, type TaskRow } from "@/lib/supabase/types";
 import { agendaOptions } from "@/lib/data/options";
 import { PageBody, PageHeader } from "@/components/ui/page";
 import { TaskBoard, type TaskItem } from "@/components/tasks/task-board";
+import { TrelloImport } from "@/components/tasks/trello-import";
 
 export const metadata: Metadata = { title: "Tarefas" };
 
@@ -33,7 +34,7 @@ export default async function TasksPage({ params }: { params: Promise<{ escritor
   }));
   return (
     <PageBody>
-      <PageHeader title="Tarefas" subtitle="As concluídas somem do quadro depois de 30 dias." />
+      <PageHeader title="Tarefas" subtitle="As concluídas somem do quadro depois de 30 dias." actions={canWrite(ctx.office.role) ? <TrelloImport officeId={ctx.office.id} cases={opts.cases} /> : undefined} />
       <TaskBoard
         officeId={ctx.office.id}
         officeSlug={ctx.office.slug}
